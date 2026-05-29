@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% load elimu_tags %}
+{% block title %}{{ thread.title }} • ElimuTalks{% endblock %}
+{% block meta_description %}{{ thread.title }} — {{ thread.category.name }} discussion and learner support.{% endblock %}
+{% block meta_keywords %}{{ thread.category.name }}, discussion thread, ask questions, study help{% endblock %}
+{% block content %}
+<div class="card">
+  <a class="meta" href="{{ thread.category.get_absolute_url }}">← {{ thread.category.name }}</a>
+  <h1>{{ thread.title }}</h1>
+  <div class="meta">By {{ thread.author }} • {{ thread.created_at|date:'M d, Y H:i' }}</div>
+  <hr>
+  {% for p in thread.posts.all %}
+    <div class="post">
+      <div class="meta">{{ p.author }} • {{ p.created_at|date:'M d, Y H:i' }}</div>
+      <div class="content">{{ p.content|link_elimu|linebreaks }}</div>
+      <div><a href="#reply" onclick="document.getElementById('parent').value='{{ p.id }}'">Reply</a></div>
+      {% for r in p.children %}
+        <div class="post reply">
+          <div class="meta">{{ r.author }} • {{ r.created_at|date:'M d, Y H:i' }}</div>
+          <div class="content">{{ r.content|link_elimu|linebreaks }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  {% empty %}
+    <p>No posts yet.</p>
+  {% endfor %}
+
+  <div class="card" id="reply">
+    {% if request.user.is_authenticated %}
+      <form method="post">
+        {% csrf_token %}
+        {{ post_form.as_p }}
+        <input type="hidden" id="parent" name="parent" value="">
+        <button type="submit">Post reply</button>
+      </form>
+    {% else %}
+      <p><a href="{% url 'login' %}">Login</a> to reply.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

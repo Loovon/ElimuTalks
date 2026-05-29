@@ -1,0 +1,18 @@
+{% extends 'base.html' %}
+{% block title %}Login • ElimuTalks{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>Sign in</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {{ form.username.label_tag }}
+    {{ form.username }}
+    {{ form.password.label_tag }}
+    {{ form.password }}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button type="submit">Login</button>
+  </form>
+  <p>Don't have an account? <a href="{% url 'register' %}">Register</a>.</p>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% block title %}Blog • ElimuTalks{% endblock %}
+{% block meta_description %}Read educational articles, KCSE study guides and teaching resources from the ElimuTalks community.{% endblock %}
+{% block meta_keywords %}education blog, KCSE articles, CBC resources, study tips{% endblock %}
+{% block content %}
+<section class="site-main-hero">
+  <h1 class="section-title">Helpful articles for learners and teachers</h1>
+  <p class="meta">Stay informed with guides, classroom ideas, and revision techniques tailored for Kenyan education.</p>
+</section>
+{% for a in articles %}
+  <article class="card">
+    <a href="{% url 'article' a.slug %}"><h2>{{ a.title }}</h2></a>
+    <div class="meta">By {{ a.author }} • {{ a.created_at|date:'M d, Y' }}</div>
+    <p>{{ a.content|truncatechars:160 }}</p>
+    <a class="link-muted" href="{% url 'article' a.slug %}">Read article</a>
+  </article>
+{% empty %}
+  <div class="card"><p>No articles yet.</p></div>
+{% endfor %}
+{% endblock %}

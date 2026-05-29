@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+{% block title %}New thread in {{ category.name }} • ElimuTalks{% endblock %}
+{% block meta_description %}Create a new discussion thread in {{ category.name }} and invite peers to share answers and resources.{% endblock %}
+{% block meta_keywords %}new discussion, {{ category.name }}, educational questions, study help{% endblock %}
+{% block content %}
+<section class="card">
+  <h1>New thread — {{ category.name }}</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="btn" type="submit">Create thread</button>
+  </form>
+</section>
+{% endblock %}

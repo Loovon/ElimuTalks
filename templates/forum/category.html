@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+{% block title %}{{ category.name }} Discussions • ElimuTalks{% endblock %}
+{% block meta_description %}Join conversations in the {{ category.name }} category and connect with other learners and teachers.{% endblock %}
+{% block meta_keywords %}{{ category.name }}, study forum, discussion, revision support{% endblock %}
+{% block content %}
+<div class="card">
+  <h1>{{ category.name }}</h1>
+  <p class="meta">Category: {{ category.slug|title }}</p>
+  <a class="btn" href="{% url 'thread_create' category.slug %}">Start a new thread</a>
+</div>
+<section class="grid" aria-label="Threads">
+  {% for t in threads %}
+    <article class="card">
+      <h2 class="thread-title"><a href="{% url 'thread' t.slug %}">{{ t.title }}</a></h2>
+      <div class="meta">By {{ t.author }} • {{ t.created_at|date:'M d, Y' }}</div>
+    </article>
+  {% empty %}
+    <div class="card"><p>No threads yet. Be the first to start a discussion.</p></div>
+  {% endfor %}
+</section>
+{% endblock %}

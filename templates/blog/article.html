@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}{{ article.title }} • ElimuTalks{% endblock %}
+{% block meta_description %}{{ article.content|truncatechars:160 }}{% endblock %}
+{% block meta_keywords %}education, {{ article.title }}, revision guide, study tips{% endblock %}
+{% block content %}
+<article class="card">
+  <h1>{{ article.title }}</h1>
+  <div class="meta">By {{ article.author }} • {{ article.created_at|date:'M d, Y' }}</div>
+  <hr>
+  {% load elimu_tags %}
+  <div class="content">{{ article.content|link_elimu|linebreaks }}</div>
+</article>
+{% endblock %}

@@ -1,0 +1,7 @@
+User-agent: *
+Disallow:
+{% if request %}
+Sitemap: {{ request.scheme }}://{{ request.get_host }}/sitemap.xml
+{% else %}
+Sitemap: /sitemap.xml
+{% endif %}

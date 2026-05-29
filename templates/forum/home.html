@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}Discussion Forum • ElimuTalks{% endblock %}
+{% block meta_description %}Browse educational categories and join discussions for KCSE, CBC, revision and teaching support.{% endblock %}
+{% block meta_keywords %}educational forum, KCSE discussions, CBC conversations, study groups{% endblock %}
+{% block content %}
+<section class="site-main-hero">
+  <h1 class="section-title">ElimuTalks is your education community</h1>
+  <p class="meta">Connect with learners, teachers, and parents through focused discussions, study guides, and revision support.</p>
+  <a class="btn" href="{% url 'register' %}">Join the community</a>
+</section>
+<section class="grid">
+  {% for c in categories %}
+  <article class="card">
+    <h2 class="thread-title"><a href="{% url 'category' c.slug %}">{{ c.name }}</a></h2>
+    <p class="meta">{{ c.slug|title }} category</p>
+    <a class="btn" href="{% url 'category' c.slug %}">Browse threads</a>
+  </article>
+  {% endfor %}
+</section>
+<section class="site-main-hero">
+  <h2 class="section-title">Featured articles</h2>
+  <p class="meta">Latest resources and guides curated for revision, classroom support, and exam success.</p>
+  {% if featured_articles %}
+    <div class="grid">
+      {% for article in featured_articles %}
+      <article class="card">
+        <h3><a href="{% url 'article' article.slug %}">{{ article.title }}</a></h3>
+        <p class="meta">By {{ article.author }} • {{ article.created_at|date:'M d, Y' }}</p>
+        <p>{{ article.content|truncatechars:120 }}</p>
+        <a class="link-muted" href="{% url 'article' article.slug %}">Read article</a>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p>No featured articles yet.</p>
+  {% endif %}
+</section>
+<section class="site-main-hero">
+  <h2 class="section-title">Recent discussions</h2>
+  <div class="grid">
+    {% for thread in recent_threads %}
+    <article class="card">
+      <h3><a href="{% url 'thread' thread.slug %}">{{ thread.title }}</a></h3>
+      <p class="meta">{{ thread.category.name }} • {{ thread.author }} • {{ thread.created_at|date:'M d, Y' }}</p>
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

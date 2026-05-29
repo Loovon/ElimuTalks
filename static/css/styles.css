@@ -1,0 +1,38 @@
+:root{
+  --emerald:#2f9d6a;
+  --bg:#ffffff;
+  --muted:#6b7280;
+}
+*{box-sizing:border-box}
+body{font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; margin:0;background:var(--bg);color:#0f172a}
+.container{max-width:960px;margin:0 auto;padding:1rem}
+.site-header{background:linear-gradient(90deg, #ecfdf5, #f0fdf4);border-bottom:1px solid #e6f4ea}
+.header-inner{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;padding:0.75rem 1rem}
+.brand{font-weight:800;color:var(--emerald);text-decoration:none;font-size:1.2rem}
+.main-nav{display:flex;flex-wrap:wrap;gap:0.8rem;align-items:center}
+.main-nav a{color:#064e3b;text-decoration:none;padding:0.65rem 0.8rem;border-radius:999px;transition:background 0.2s ease}
+.main-nav a:hover,.main-nav a:focus{background:rgba(47,157,106,0.1)}
+.site-footer{padding:1rem 0;text-align:center;color:var(--muted);font-size:0.9rem}
+
+.card{background:#fff;border-radius:18px;box-shadow:0 12px 30px rgba(15,23,42,0.08);padding:1.2rem;margin:1rem 0}
+.grid{display:grid;grid-template-columns:1fr;gap:1rem}
+
+@media(min-width:800px){.grid{grid-template-columns:repeat(2,1fr)}}
+
+.thread-title{font-size:1.15rem;margin:0}
+.meta{color:var(--muted);font-size:0.86rem;line-height:1.6}
+
+form input, form textarea, form select{width:100%;padding:0.75rem;border:1px solid #e6eef0;border-radius:12px;margin-top:0.6rem;background:#fcfffc}
+form button{background:var(--emerald);color:#fff;border:none;padding:0.85rem 1rem;border-radius:999px;margin-top:0.8rem;cursor:pointer}
+form button:hover{background:#24845a}
+
+.post{padding:1rem;border-radius:14px;border:1px solid #f0f6f3;margin-top:0.9rem;background:#f8fdf8}
+.reply{margin-left:1rem}
+
+.messages{list-style:none;padding:0}
+.messages .message{padding:0.75rem 0;border-bottom:1px solid rgba(15,23,42,0.08)}
+.messages .message:last-child{border-bottom:none}
+
+.btn{display:inline-flex;align-items:center;gap:0.5rem;padding:0.85rem 1rem;background:var(--emerald);color:#fff;border:none;border-radius:999px;text-decoration:none;font-weight:600}
+.btn:hover{background:#24845a}
+.link-muted{color:var(--emerald);text-decoration:none;font-weight:600}
