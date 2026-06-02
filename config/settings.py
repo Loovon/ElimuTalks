@@ -27,7 +27,7 @@ SECRET_KEY = 'django-insecure-t=#d4c)akbl&_mn0qlu&2vb!x@1wy-h!8%8(-p&gjp541@ga00
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = 'RENDER' not in os.environ
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver', '*.elimutalks.com']
+ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'elimutalks.onrender.com', '*.elimutalks.com']
 
 
 # Application definition
