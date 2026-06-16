@@ -1,49 +1,158 @@
 {% extends 'base.html' %}
-{% block title %}Discussion Forum • ElimuTalks{% endblock %}
-{% block meta_description %}Browse educational categories and join discussions for KCSE, CBC, revision and teaching support.{% endblock %}
-{% block meta_keywords %}educational forum, KCSE discussions, CBC conversations, study groups{% endblock %}
+{% load elimu_tags %}
+
+{% block title %}ElimuTalks — Kenya's Premier Academic Community{% endblock %}
+{% block meta_description %}Join Kenya's most engaged educational community. Discussions, insights and resources for KCSE, CBC, learners, teachers and parents.{% endblock %}
+
 {% block content %}
-<section class="site-main-hero">
-  <h1 class="section-title">ElimuTalks is your education community</h1>
-  <p class="meta">Connect with learners, teachers, and parents through focused discussions, study guides, and revision support.</p>
-  <a class="btn" href="{% url 'register' %}">Join the community</a>
-</section>
-<section class="grid">
-  {% for c in categories %}
-  <article class="card">
-    <h2 class="thread-title"><a href="{% url 'category' c.slug %}">{{ c.name }}</a></h2>
-    <p class="meta">{{ c.slug|title }} category</p>
-    <a class="btn" href="{% url 'category' c.slug %}">Browse threads</a>
-  </article>
-  {% endfor %}
-</section>
-<section class="site-main-hero">
-  <h2 class="section-title">Featured articles</h2>
-  <p class="meta">Latest resources and guides curated for revision, classroom support, and exam success.</p>
-  {% if featured_articles %}
-    <div class="grid">
-      {% for article in featured_articles %}
-      <article class="card">
-        <h3><a href="{% url 'article' article.slug %}">{{ article.title }}</a></h3>
-        <p class="meta">By {{ article.author }} • {{ article.created_at|date:'M d, Y' }}</p>
-        <p>{{ article.content|truncatechars:120 }}</p>
-        <a class="link-muted" href="{% url 'article' article.slug %}">Read article</a>
-      </article>
-      {% endfor %}
+
+{# ── Hero ── #}
+<section class="hero">
+  <div class="container">
+    <div class="hero-eyebrow">
+      <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
+      Kenya's Academic Community
     </div>
-  {% else %}
-    <p>No featured articles yet.</p>
-  {% endif %}
+    <h1 class="hero-title">Where <em>learners</em> become<br>leaders of tomorrow</h1>
+    <p class="hero-sub">Engage with fellow students, educators, and parents in focused discussions designed for KCSE, CBC, and beyond.</p>
+    <div class="hero-actions">
+      <a class="btn" href="{% url 'register' %}">Join the community</a>
+      <a class="btn btn--outline" href="/blog/">Read Insights</a>
+    </div>
+  </div>
 </section>
-<section class="site-main-hero">
-  <h2 class="section-title">Recent discussions</h2>
-  <div class="grid">
-    {% for thread in recent_threads %}
-    <article class="card">
-      <h3><a href="{% url 'thread' thread.slug %}">{{ thread.title }}</a></h3>
-      <p class="meta">{{ thread.category.name }} • {{ thread.author }} • {{ thread.created_at|date:'M d, Y' }}</p>
+
+{# ── Stats ── #}
+<div class="container">
+  <div class="stats-strip">
+    <div class="stat-item">
+      <div class="stat-value">5,200+</div>
+      <div class="stat-label">Active Members</div>
+    </div>
+    <div class="stat-divider" aria-hidden="true"></div>
+    <div class="stat-item">
+      <div class="stat-value">840+</div>
+      <div class="stat-label">Discussions</div>
+    </div>
+    <div class="stat-divider" aria-hidden="true"></div>
+    <div class="stat-item">
+      <div class="stat-value">120+</div>
+      <div class="stat-label">Articles Published</div>
+    </div>
+    <div class="stat-divider" aria-hidden="true"></div>
+    <div class="stat-item">
+      <div class="stat-value">47</div>
+      <div class="stat-label">Counties Represented</div>
+    </div>
+  </div>
+</div>
+
+{# ── Categories ── #}
+<div class="container page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-label">Discussion Forums</div>
+      <h2 class="section-title-main">Browse by category</h2>
+    </div>
+    {% if request.user.is_authenticated %}
+      <a class="btn btn--outline btn--sm" href="/">Start a thread</a>
+    {% else %}
+      <a class="btn btn--outline btn--sm" href="{% url 'register' %}">Join to post</a>
+    {% endif %}
+  </div>
+
+  <div class="grid grid--3">
+    {% for c in categories %}
+    <article class="category-card">
+      <div class="category-icon">{{ c.slug|category_icon }}</div>
+      <div>
+        <div class="category-name">{{ c.name }}</div>
+        <div class="category-desc">{{ c.slug|category_desc }}</div>
+      </div>
+      <div class="category-footer">
+        <span class="thread-count">Active discussions</span>
+        <a class="btn btn--sm" href="{% url 'category' c.slug %}">Explore →</a>
+      </div>
     </article>
     {% endfor %}
   </div>
-</section>
+</div>
+
+{# ── Featured Articles ── #}
+{% if featured_articles %}
+<div class="container page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-label">Insights &amp; Guides</div>
+      <h2 class="section-title-main">Featured articles</h2>
+    </div>
+    <a class="link-muted" href="{% url 'blog_home' %}">View all →</a>
+  </div>
+
+  <div class="grid grid--3">
+    {% for article in featured_articles %}
+    <article class="article-card">
+      <div><span class="thread-badge">Article</span></div>
+      <h3 style="font-size:1rem;line-height:1.4;">
+        <a href="{% url 'article' article.slug %}">{{ article.title }}</a>
+      </h3>
+      <p class="article-excerpt">{{ article.content|truncatechars:110 }}</p>
+      <div class="article-footer">
+        <div class="author-chip">
+          <div class="author-avatar">{{ article.author.username|slice:":1"|upper }}</div>
+          {{ article.author.username|title }}
+        </div>
+        <a class="link-muted" href="{% url 'article' article.slug %}">Read →</a>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+{# ── Recent Threads ── #}
+<div class="container page-section">
+  <div class="section-header">
+    <div>
+      <div class="section-label">Community Activity</div>
+      <h2 class="section-title-main">Recent discussions</h2>
+    </div>
+  </div>
+  <div class="grid grid--2">
+    {% for thread in recent_threads %}
+    <article class="thread-card">
+      <div><span class="thread-badge">{{ thread.category.name }}</span></div>
+      <h3><a href="{% url 'thread' thread.slug %}">{{ thread.title }}</a></h3>
+      <div class="thread-meta">
+        <div class="author-avatar" style="width:20px;height:20px;font-size:0.6rem;">
+          {{ thread.author.username|slice:":1"|upper }}
+        </div>
+        {{ thread.author.username|title }}
+        <span class="sep">·</span>
+        {{ thread.created_at|date:"M d, Y" }}
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+</div>
+
+{# ── CTA Banner ── #}
+<div class="container" style="padding-bottom:3rem;">
+  <div style="background:linear-gradient(135deg,var(--ink) 0%,#1a2744 100%);border-radius:24px;padding:3rem 2.5rem;text-align:center;position:relative;overflow:hidden;">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse 60% 80% at 50% 100%,rgba(47,157,106,0.2),transparent);pointer-events:none;"></div>
+    <div style="position:relative;">
+      <div class="hero-eyebrow" style="background:rgba(47,157,106,0.15);border-color:rgba(47,157,106,0.3);color:#6ee7b7;display:inline-flex;margin-bottom:1rem;">
+        Join 5,200+ members
+      </div>
+      <h2 style="color:#fff;margin-bottom:0.75rem;font-size:clamp(1.5rem,3vw,2.2rem);">Ready to excel academically?</h2>
+      <p style="color:rgba(255,255,255,0.6);margin-bottom:1.75rem;max-width:480px;margin-left:auto;margin-right:auto;">
+        Create your free account and connect with Kenya's most focused academic community today.
+      </p>
+      <a class="btn" href="{% url 'register' %}" style="font-size:0.95rem;padding:0.8rem 2rem;">
+        Create free account
+      </a>
+    </div>
+  </div>
+</div>
+
 {% endblock %}

@@ -1,20 +1,89 @@
 {% extends 'base.html' %}
-{% block title %}Blog • ElimuTalks{% endblock %}
-{% block meta_description %}Read educational articles, KCSE study guides and teaching resources from the ElimuTalks community.{% endblock %}
-{% block meta_keywords %}education blog, KCSE articles, CBC resources, study tips{% endblock %}
+{% block title %}Insights & Articles — ElimuTalks{% endblock %}
+{% block meta_description %}Educational articles, KCSE study guides and CBC resources from Kenya's academic community.{% endblock %}
+{% block meta_keywords %}education blog, KCSE articles, CBC resources, study tips, Kenya{% endblock %}
+
 {% block content %}
-<section class="site-main-hero">
-  <h1 class="section-title">Helpful articles for learners and teachers</h1>
-  <p class="meta">Stay informed with guides, classroom ideas, and revision techniques tailored for Kenyan education.</p>
-</section>
-{% for a in articles %}
-  <article class="card">
-    <a href="{% url 'article' a.slug %}"><h2>{{ a.title }}</h2></a>
-    <div class="meta">By {{ a.author }} • {{ a.created_at|date:'M d, Y' }}</div>
-    <p>{{ a.content|truncatechars:160 }}</p>
-    <a class="link-muted" href="{% url 'article' a.slug %}">Read article</a>
-  </article>
-{% empty %}
-  <div class="card"><p>No articles yet.</p></div>
-{% endfor %}
+
+{# ── Blog hero ── #}
+<div class="blog-hero">
+  <div class="container">
+    <div class="hero-eyebrow" style="margin-bottom:1rem;">
+      <svg width="8" height="8" viewBox="0 0 8 8" fill="currentColor" aria-hidden="true"><circle cx="4" cy="4" r="4"/></svg>
+      ElimuTalks Insights
+    </div>
+    <h1 style="margin-bottom:0.75rem;">Knowledge that <em style="font-style:normal;color:var(--emerald);">elevates</em></h1>
+    <p class="hero-sub" style="margin-bottom:0;">Curated articles, revision guides, and classroom resources for every learner and educator in Kenya.</p>
+  </div>
+</div>
+
+<div class="container" style="padding-bottom:4rem;">
+
+  {% if articles %}
+    {# ── Featured (first article) ── #}
+    {% with first=articles|first %}
+    <div class="featured-article card--elevated" style="margin-bottom:2.5rem;">
+      <div style="display:flex;flex-direction:column;gap:1rem;">
+        <div>
+          <span class="featured-badge">
+            ★ Featured
+          </span>
+        </div>
+        <h2 style="font-size:clamp(1.4rem,3vw,2rem);line-height:1.2;margin-bottom:0;">
+          <a href="{% url 'article' first.slug %}" style="color:var(--ink);">{{ first.title }}</a>
+        </h2>
+        <p style="color:var(--muted);font-size:0.95rem;line-height:1.7;">{{ first.content|truncatechars:220 }}</p>
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem;padding-top:0.75rem;border-top:1px solid var(--border-light);">
+          <div class="author-chip">
+            <div class="author-avatar">{{ first.author.username|slice:":1"|upper }}</div>
+            <span>{{ first.author.username|title }}</span>
+            <span style="color:var(--border);">·</span>
+            <span>{{ first.created_at|date:"M d, Y" }}</span>
+          </div>
+          <a class="btn" href="{% url 'article' first.slug %}">Read article →</a>
+        </div>
+      </div>
+    </div>
+    {% endwith %}
+
+    {# ── Article grid (remaining) ── #}
+    {% if articles|length > 1 %}
+    <div class="section-header">
+      <div>
+        <div class="section-label">All Articles</div>
+      </div>
+    </div>
+    <div class="grid grid--3">
+      {% for a in articles %}
+        {% if not forloop.first %}
+        <article class="article-card">
+          <div>
+            <span class="thread-badge">Article</span>
+          </div>
+          <h3 style="font-size:1rem;line-height:1.4;">
+            <a href="{% url 'article' a.slug %}">{{ a.title }}</a>
+          </h3>
+          <p class="article-excerpt">{{ a.content|truncatechars:120 }}</p>
+          <div class="article-footer">
+            <div class="author-chip">
+              <div class="author-avatar">{{ a.author.username|slice:":1"|upper }}</div>
+              {{ a.author.username|title }}
+            </div>
+            <span class="meta">{{ a.created_at|date:"M d" }}</span>
+          </div>
+        </article>
+        {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+
+  {% else %}
+    <div class="empty-state" style="padding:5rem 2rem;">
+      <p style="font-size:2.5rem;margin-bottom:0.75rem;">✍️</p>
+      <h3 style="font-family:'Inter',sans-serif;font-size:1rem;margin-bottom:0.5rem;">No articles yet</h3>
+      <p>Check back soon — our contributors are writing for you.</p>
+    </div>
+  {% endif %}
+
+</div>
 {% endblock %}

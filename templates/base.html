@@ -4,53 +4,174 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#2f9d6a">
+  <meta name="theme-color" content="#0a0f1e">
   <title>{% block title %}ElimuTalks{% endblock %}</title>
-  <meta name="description" content="{% block meta_description %}Educational discussions and resources{% endblock %}">
-  <meta name="keywords" content="{% block meta_keywords %}education, discussion, KCSE, CBC, study resources{% endblock %}">
+  <meta name="description" content="{% block meta_description %}Kenya's premier educational community for KCSE, CBC, and academic excellence.{% endblock %}">
+  <meta name="keywords" content="{% block meta_keywords %}education, KCSE, CBC, Kenya, study resources, academic community{% endblock %}">
   <meta name="robots" content="index, follow">
   <meta property="og:type" content="website">
   <meta property="og:title" content="ElimuTalks">
-  <meta property="og:description" content="Educational discussions and resources">
+  <meta property="og:description" content="Kenya's premier educational community.">
   <meta property="og:url" content="{{ request.build_absolute_uri }}">
   <meta property="og:site_name" content="ElimuTalks">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="{{ request.build_absolute_uri }}">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'css/styles.css' %}">
   {% block extra_head %}{% endblock %}
 </head>
 <body>
+
   <header class="site-header">
-    <div class="container header-inner">
-      <a class="brand" href="/">ElimuTalks</a>
+    <div class="header-inner">
+      <a class="brand" href="/">
+        ElimuTalks<span class="brand-dot"></span>
+      </a>
       <nav class="main-nav" aria-label="Primary navigation">
         <a href="/">Forum</a>
-        <a href="/blog/">Blog</a>
+        <a href="/blog/">Insights</a>
         {% if request.user.is_authenticated %}
-          <a href="/users/logout/">Logout</a>
+          <span class="meta" style="padding:0 0.4rem;">{{ request.user.username }}</span>
+          <a href="/users/logout/">Sign out</a>
         {% else %}
-          <a href="/users/login/">Login</a>
-          <a href="/users/register/">Register</a>
+          <a href="/users/login/">Sign in</a>
+          <a href="/users/register/" class="nav-cta">Join free</a>
         {% endif %}
       </nav>
     </div>
   </header>
 
-  <main class="container">
+  <main>
     {% if messages %}
-      <ul class="messages">
-      {% for m in messages %}
-        <li class="message {{ m.tags }}">{{ m }}</li>
-      {% endfor %}
-      </ul>
+      <div class="container" style="padding-top:1rem;">
+        <ul class="messages">
+          {% for m in messages %}
+            <li class="message {{ m.tags }}">{{ m }}</li>
+          {% endfor %}
+        </ul>
+      </div>
     {% endif %}
 
     {% block content %}{% endblock %}
   </main>
 
   <footer class="site-footer">
-    <div class="container">© ElimuTalks • Educational community</div>
+    <div class="container footer-inner">
+      <span class="footer-brand">ElimuTalks<span style="color:var(--emerald);">.</span></span>
+      <nav class="footer-links" aria-label="Footer navigation">
+        <a href="/">Forum</a>
+        <a href="/blog/">Insights</a>
+        <a href="/users/register/">Join</a>
+        <a href="/sitemap.xml">Sitemap</a>
+      </nav>
+      <span class="footer-copy">© 2025 ElimuTalks · Kenya's Academic Community</span>
+    </div>
   </footer>
+
+  {# ── Elimu AI floating widget ── #}
+  <div id="ai-widget" aria-label="Elimu AI assistant" role="complementary">
+    <button id="ai-toggle" aria-expanded="false" aria-controls="ai-panel" title="Ask Elimu AI">
+      <span class="ai-toggle-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="15" height="15" aria-hidden="true">
+          <path d="M12 2a10 10 0 1 1 0 20A10 10 0 0 1 12 2zm0 2a8 8 0 1 0 0 16A8 8 0 0 0 12 4zm-1 11h2v2h-2v-2zm1-9a4 4 0 0 1 1.03 7.86L13 14h-2v-1.5c0-.55.45-1 1-1a2 2 0 1 0-2-2H8a4 4 0 0 1 4-4z"/>
+        </svg>
+      </span>
+      <span class="ai-toggle-label">Ask Elimu AI</span>
+    </button>
+
+    <div id="ai-panel" role="dialog" aria-modal="false" aria-label="Elimu AI chat" hidden>
+      <div class="ai-panel-header">
+        <span class="ai-panel-title">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="16" height="16" aria-hidden="true">
+            <path d="M12 2a10 10 0 1 1 0 20A10 10 0 0 1 12 2zm0 2a8 8 0 1 0 0 16A8 8 0 0 0 12 4zm-1 11h2v2h-2v-2zm1-9a4 4 0 0 1 1.03 7.86L13 14h-2v-1.5c0-.55.45-1 1-1a2 2 0 1 0-2-2H8a4 4 0 0 1 4-4z"/>
+          </svg>
+          Elimu AI
+          <span class="ai-panel-badge">Powered by RAG</span>
+        </span>
+        <button id="ai-close" aria-label="Close AI panel">✕</button>
+      </div>
+
+      <div id="ai-messages" role="log" aria-live="polite" aria-label="AI conversation">
+        <div class="ai-msg ai-msg--bot">
+          <p>Hello! I'm Elimu AI — your personal tutor for KCSE, CBC, and Kenyan academics. Ask me anything. 📚</p>
+        </div>
+      </div>
+
+      <form id="ai-form" class="ai-input-row" autocomplete="off">
+        <label for="ai-question" class="sr-only">Your question</label>
+        <input id="ai-question" type="text" placeholder="Ask a question…" required maxlength="500" aria-label="Your question"/>
+        <button type="submit" aria-label="Send">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="18" height="18" aria-hidden="true">
+            <path d="M2 21l21-9L2 3v7l15 2-15 2z"/>
+          </svg>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    const toggle   = document.getElementById('ai-toggle');
+    const panel    = document.getElementById('ai-panel');
+    const closeBtn = document.getElementById('ai-close');
+    const form     = document.getElementById('ai-form');
+    const input    = document.getElementById('ai-question');
+    const log      = document.getElementById('ai-messages');
+
+    const open  = () => { panel.hidden = false; toggle.setAttribute('aria-expanded','true');  input.focus(); };
+    const close = () => { panel.hidden = true;  toggle.setAttribute('aria-expanded','false'); toggle.focus(); };
+
+    toggle.addEventListener('click', () => panel.hidden ? open() : close());
+    closeBtn.addEventListener('click', close);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) close(); });
+
+    function addMsg(text, type) {
+      const d = document.createElement('div');
+      d.className = 'ai-msg ai-msg--' + type;
+      const p = document.createElement('p');
+      p.textContent = text;
+      d.appendChild(p);
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+      return d;
+    }
+
+    function addTyping() {
+      const d = document.createElement('div');
+      d.className = 'ai-msg ai-msg--bot ai-msg--typing';
+      d.innerHTML = '<span></span><span></span><span></span>';
+      log.appendChild(d);
+      log.scrollTop = log.scrollHeight;
+      return d;
+    }
+
+    form.addEventListener('submit', async function (e) {
+      e.preventDefault();
+      const q = input.value.trim();
+      if (!q) return;
+      addMsg(q, 'user');
+      input.value = '';
+      input.disabled = true;
+      form.querySelector('button').disabled = true;
+      const t = addTyping();
+      try {
+        const res  = await fetch('/ai/ask/', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question: q}) });
+        const data = await res.json();
+        t.remove();
+        addMsg(data.answer || data.error || 'No response.', 'bot');
+      } catch {
+        t.remove();
+        addMsg('Connection error. Make sure Ollama is running.', 'bot');
+      } finally {
+        input.disabled = false;
+        form.querySelector('button').disabled = false;
+        input.focus();
+      }
+    });
+  })();
+  </script>
 
   {% block scripts %}{% endblock %}
 </body>

@@ -1,13 +1,51 @@
 {% extends 'base.html' %}
-{% block title %}{{ article.title }} • ElimuTalks{% endblock %}
+{% load elimu_tags %}
+{% block title %}{{ article.title }} — ElimuTalks{% endblock %}
 {% block meta_description %}{{ article.content|truncatechars:160 }}{% endblock %}
-{% block meta_keywords %}education, {{ article.title }}, revision guide, study tips{% endblock %}
+{% block meta_keywords %}education, {{ article.title }}, KCSE, CBC, revision guide{% endblock %}
+
 {% block content %}
-<article class="card">
-  <h1>{{ article.title }}</h1>
-  <div class="meta">By {{ article.author }} • {{ article.created_at|date:'M d, Y' }}</div>
-  <hr>
-  {% load elimu_tags %}
-  <div class="content">{{ article.content|link_elimu|linebreaks }}</div>
-</article>
+<div class="article-page">
+
+  {# ── Breadcrumb ── #}
+  <div class="breadcrumb" style="margin-bottom:1.5rem;">
+    <a href="/">Home</a>
+    <span class="breadcrumb-sep">›</span>
+    <a href="{% url 'blog_home' %}">Insights</a>
+    <span class="breadcrumb-sep">›</span>
+    <span>{{ article.title|truncatechars:40 }}</span>
+  </div>
+
+  {# ── Article header ── #}
+  <header class="article-header">
+    <span class="featured-badge" style="margin-bottom:1rem;display:inline-flex;">
+      ✍️ Article
+    </span>
+    <h1>{{ article.title }}</h1>
+    <div class="article-byline">
+      <div class="author-chip">
+        <div class="author-avatar" style="width:36px;height:36px;font-size:0.8rem;">{{ article.author.username|slice:":1"|upper }}</div>
+        <div>
+          <div style="font-size:0.88rem;font-weight:600;color:var(--ink);">{{ article.author.username|title }}</div>
+          <div class="meta">{{ article.created_at|date:"F d, Y" }}</div>
+        </div>
+      </div>
+      <div style="margin-left:auto;display:flex;gap:0.75rem;align-items:center;">
+        <span class="thread-badge">{{ article.created_at|timesince }} ago</span>
+      </div>
+    </div>
+  </header>
+
+  {# ── Article body ── #}
+  <div class="article-body">
+    {{ article.content|link_elimu|linebreaks }}
+  </div>
+
+  {# ── Footer nav ── #}
+  <div style="margin-top:3rem;padding-top:2rem;border-top:1px solid var(--border-light);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;">
+    <a class="btn btn--outline" href="{% url 'blog_home' %}">← Back to Insights</a>
+    <a class="btn" href="{% url 'register' %}">Join the community</a>
+  </div>
+
+</div>
 {% endblock %}

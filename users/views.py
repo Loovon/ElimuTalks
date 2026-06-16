@@ -3,6 +3,7 @@ from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.forms import AuthenticationForm
 from django.contrib import messages
 from .forms import RegisterForm
+from django.utils.http import url_has_allowed_host_and_scheme
 
 def register_view(request):
     form = RegisterForm()
@@ -12,7 +13,12 @@ def register_view(request):
             user = form.save()
             login(request, user)
             messages.success(request, 'Welcome to ElimuTalks! You are now logged in.')
-            return redirect(request.GET.get('next') or 'forum_home')
+            next_url = request.GET.get('next')
+            if not next_url or not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                next_url = 'forum_home'
+            return redirect(next_url)
+    else:
+        form = RegisterForm()
     return render(request, 'users/register.html', {'form': form})
 
 
@@ -24,7 +30,9 @@ def login_view(request):
             user = form.get_user()
             login(request, user)
             messages.success(request, 'Login successful. Welcome back!')
-            return redirect(next_url or 'forum_home')
+            if not next_url or not url_has_allowed_host_and_scheme(next_url, allowed_hosts={request.get_host()}):
+                next_url = 'forum_home'
+            return redirect(next_url)
         else:
             messages.error(request, 'Login failed. Check your username and password.')
     return render(request, 'users/login.html', {'form': form, 'next': next_url})

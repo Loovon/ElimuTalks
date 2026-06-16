@@ -1,21 +1,55 @@
 {% extends 'base.html' %}
-{% block title %}{{ category.name }} Discussions • ElimuTalks{% endblock %}
-{% block meta_description %}Join conversations in the {{ category.name }} category and connect with other learners and teachers.{% endblock %}
-{% block meta_keywords %}{{ category.name }}, study forum, discussion, revision support{% endblock %}
+{% block title %}{{ category.name }} — ElimuTalks{% endblock %}
+{% block meta_description %}Join conversations in the {{ category.name }} category. Connect with learners and teachers.{% endblock %}
+
 {% block content %}
-<div class="card">
-  <h1>{{ category.name }}</h1>
-  <p class="meta">Category: {{ category.slug|title }}</p>
-  <a class="btn" href="{% url 'thread_create' category.slug %}">Start a new thread</a>
+<div class="container" style="padding-top:2rem;padding-bottom:4rem;">
+
+  {# ── Category header ── #}
+  <div class="category-page-header">
+    <div>
+      <div class="breadcrumb">
+        <a href="/">Forum</a>
+        <span class="breadcrumb-sep">›</span>
+        <span>{{ category.name }}</span>
+      </div>
+      <h1 style="margin-bottom:0.4rem;">{{ category.name }}</h1>
+      <p class="meta">Browse all discussions in this category or start your own thread.</p>
+    </div>
+    <a class="btn" href="{% url 'thread_create' category.slug %}">
+      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 11H13V5a1 1 0 0 0-2 0v6H5a1 1 0 0 0 0 2h6v6a1 1 0 0 0 2 0v-6h6a1 1 0 0 0 0-2z"/></svg>
+      New thread
+    </a>
+  </div>
+
+  {# ── Thread list ── #}
+  {% if threads %}
+    <div style="display:flex;flex-direction:column;gap:0.75rem;">
+      {% for t in threads %}
+      <article class="thread-card">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+          <div style="flex:1;min-width:0;">
+            <h2 style="margin-bottom:0.35rem;"><a href="{% url 'thread' t.slug %}">{{ t.title }}</a></h2>
+            <div class="thread-meta">
+              <div class="author-avatar" style="width:20px;height:20px;font-size:0.6rem;">{{ t.author.username|slice:":1"|upper }}</div>
+              {{ t.author.username|title }}
+              <span class="sep">·</span>
+              {{ t.created_at|date:"M d, Y" }}
+            </div>
+          </div>
+          <a class="btn btn--outline btn--sm" href="{% url 'thread' t.slug %}">View →</a>
+        </div>
+      </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <p style="font-size:2.5rem;margin-bottom:0.75rem;">💬</p>
+      <h3 style="font-family:'Inter',sans-serif;font-size:1rem;margin-bottom:0.5rem;">No threads yet</h3>
+      <p>Be the first to start a conversation in {{ category.name }}.</p>
+      <a class="btn mt-3" href="{% url 'thread_create' category.slug %}">Start the first thread</a>
+    </div>
+  {% endif %}
+
 </div>
-<section class="grid" aria-label="Threads">
-  {% for t in threads %}
-    <article class="card">
-      <h2 class="thread-title"><a href="{% url 'thread' t.slug %}">{{ t.title }}</a></h2>
-      <div class="meta">By {{ t.author }} • {{ t.created_at|date:'M d, Y' }}</div>
-    </article>
-  {% empty %}
-    <div class="card"><p>No threads yet. Be the first to start a discussion.</p></div>
-  {% endfor %}
-</section>
 {% endblock %}
