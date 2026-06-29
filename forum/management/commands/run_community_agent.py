@@ -287,16 +287,13 @@ def _unique_article_slug(title):
 
 
 def _ollama_generate(system_prompt, user_prompt):
-    from ollama import chat
+    from elimu_ai.llm import generate as _llm_generate
     try:
-        r = chat(
-            model="qwen2.5-coder:7b",
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user",   "content": user_prompt},
-            ]
+        text = _llm_generate(
+            prompt=user_prompt,
+            system=system_prompt,
         )
-        return r["message"]["content"].strip()
+        return text.strip() if text else None
     except Exception as e:
         return None
 
