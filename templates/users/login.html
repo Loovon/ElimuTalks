@@ -1,18 +1,39 @@
 {% extends 'base.html' %}
-{% block title %}Login • ElimuTalks{% endblock %}
+{% block title %}Sign In — ElimuTalks{% endblock %}
+
 {% block content %}
-<div class="card">
-  <h1>Sign in</h1>
-  <form method="post">
+<div class="form-card">
+  <h1>Welcome back</h1>
+  <p class="form-subtitle">Sign in to continue to ElimuTalks.</p>
+
+  <form method="post" novalidate>
     {% csrf_token %}
-    {{ form.non_field_errors }}
-    {{ form.username.label_tag }}
-    {{ form.username }}
-    {{ form.password.label_tag }}
-    {{ form.password }}
+    {% if form.non_field_errors %}
+      <ul class="errorlist">
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+
+    <div style="margin-bottom:1.1rem;">
+      <label for="{{ form.username.id_for_label }}">Username</label>
+      {{ form.username }}
+      {% if form.username.errors %}
+        <ul class="errorlist">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+
+    <div style="margin-bottom:1.5rem;">
+      <label for="{{ form.password.id_for_label }}">Password</label>
+      {{ form.password }}
+      {% if form.password.errors %}
+        <ul class="errorlist">{% for e in form.password.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      {% endif %}
+    </div>
+
     <input type="hidden" name="next" value="{{ next }}">
-    <button type="submit">Login</button>
+    <button class="btn" type="submit" style="width:100%;justify-content:center;">Sign in</button>
   </form>
-  <p>Don't have an account? <a href="{% url 'register' %}">Register</a>.</p>
+
+  <p class="form-link">Don't have an account? <a href="{% url 'register' %}">Create one free</a></p>
 </div>
 {% endblock %}

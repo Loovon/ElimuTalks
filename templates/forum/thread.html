@@ -1,41 +1,104 @@
 {% extends 'base.html' %}
 {% load elimu_tags %}
-{% block title %}{{ thread.title }} • ElimuTalks{% endblock %}
-{% block meta_description %}{{ thread.title }} — {{ thread.category.name }} discussion and learner support.{% endblock %}
-{% block meta_keywords %}{{ thread.category.name }}, discussion thread, ask questions, study help{% endblock %}
-{% block content %}
-<div class="card">
-  <a class="meta" href="{{ thread.category.get_absolute_url }}">← {{ thread.category.name }}</a>
-  <h1>{{ thread.title }}</h1>
-  <div class="meta">By {{ thread.author }} • {{ thread.created_at|date:'M d, Y H:i' }}</div>
-  <hr>
-  {% for p in thread.posts.all %}
-    <div class="post">
-      <div class="meta">{{ p.author }} • {{ p.created_at|date:'M d, Y H:i' }}</div>
-      <div class="content">{{ p.content|link_elimu|linebreaks }}</div>
-      <div><a href="#reply" onclick="document.getElementById('parent').value='{{ p.id }}'">Reply</a></div>
-      {% for r in p.children %}
-        <div class="post reply">
-          <div class="meta">{{ r.author }} • {{ r.created_at|date:'M d, Y H:i' }}</div>
-          <div class="content">{{ r.content|link_elimu|linebreaks }}</div>
-        </div>
-      {% endfor %}
-    </div>
-  {% empty %}
-    <p>No posts yet.</p>
-  {% endfor %}
+{% block title %}{{ thread.title }} — ElimuTalks{% endblock %}
+{% block meta_description %}{{ thread.title }} — {{ thread.category.name }} discussion on ElimuTalks.{% endblock %}
 
-  <div class="card" id="reply">
+{% block content %}
+<div class="container container--narrow" style="padding-bottom:4rem;">
+
+  {# ── Thread header ── #}
+  <div class="thread-page-header">
+    <div class="breadcrumb">
+      <a href="/">Forum</a>
+      <span class="breadcrumb-sep">›</span>
+      <a href="{{ thread.category.get_absolute_url }}">{{ thread.category.name }}</a>
+      <span class="breadcrumb-sep">›</span>
+      <span>Discussion</span>
+    </div>
+    <span class="thread-badge" style="margin-bottom:0.75rem;display:inline-block;">{{ thread.category.name }}</span>
+    <h1>{{ thread.title }}</h1>
+    <div class="thread-meta mt-1">
+      <div class="author-avatar" style="width:22px;height:22px;font-size:0.65rem;">{{ thread.author.username|slice:":1"|upper }}</div>
+      Started by <strong>{{ thread.author.username|title }}</strong>
+      <span class="sep">·</span>
+      {{ thread.created_at|date:"M d, Y \a\t H:i" }}
+    </div>
+  </div>
+
+  {# ── Posts ── #}
+  <div style="display:flex;flex-direction:column;gap:0;">
+    {% for p in thread.posts.all %}
+    <div class="post" id="post-{{ p.id }}">
+      <div class="post-header">
+        <div class="post-avatar">{{ p.author.username|slice:":1"|upper }}</div>
+        <div>
+          <div class="post-author-name">{{ p.author.username|title }}</div>
+          <div class="post-time">{{ p.created_at|date:"M d, Y · H:i" }}</div>
+        </div>
+      </div>
+      <div class="post-content">{{ p.content|render_post }}</div>
+      <div class="post-actions">
+        {% if request.user.is_authenticated %}
+        <button class="reply-btn" onclick="
+          document.getElementById('parent').value='{{ p.id }}';
+          document.getElementById('reply-form').scrollIntoView({behavior:'smooth'});
+          document.querySelector('#ai-question') && null;
+          document.querySelector('.reply-form-card textarea').focus();
+        ">↩ Reply</button>
+        {% endif %}
+      </div>
+
+      {# Nested replies #}
+      {% if p.children %}
+      <div class="reply-thread">
+        {% for r in p.children %}
+        <div class="post reply">
+          <div class="post-header">
+            <div class="post-avatar" style="width:28px;height:28px;font-size:0.65rem;">{{ r.author.username|slice:":1"|upper }}</div>
+            <div>
+              <div class="post-author-name">{{ r.author.username|title }}</div>
+              <div class="post-time">{{ r.created_at|date:"M d, Y · H:i" }}</div>
+            </div>
+          </div>
+          <div class="post-content">{{ r.content|render_post }}</div>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+    {% empty %}
+    <div class="empty-state">
+      <p style="font-size:2rem;margin-bottom:0.5rem;">💬</p>
+      <p>No replies yet. Be the first to contribute.</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  {# ── Reply form ── #}
+  <div class="reply-form-card" id="reply-form">
     {% if request.user.is_authenticated %}
+      <h3>Add your reply</h3>
       <form method="post">
         {% csrf_token %}
-        {{ post_form.as_p }}
         <input type="hidden" id="parent" name="parent" value="">
-        <button type="submit">Post reply</button>
+        {% for field in post_form %}
+          <div style="margin-bottom:1rem;">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {% if field.errors %}<div class="errorlist">{{ field.errors }}</div>{% endif %}
+          </div>
+        {% endfor %}
+        <button class="btn" type="submit">Post reply</button>
       </form>
     {% else %}
-      <p><a href="{% url 'login' %}">Login</a> to reply.</p>
+      <div style="text-align:center;padding:1rem 0;">
+        <p style="margin-bottom:1rem;color:var(--muted);">Sign in to join this discussion.</p>
+        <a class="btn" href="{% url 'login' %}?next={{ request.path }}">Sign in to reply</a>
+        <span style="margin:0 0.5rem;color:var(--muted-light);">or</span>
+        <a class="btn btn--outline" href="{% url 'register' %}">Create account</a>
+      </div>
     {% endif %}
   </div>
+
 </div>
 {% endblock %}

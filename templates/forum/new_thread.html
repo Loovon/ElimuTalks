@@ -1,14 +1,45 @@
 {% extends 'base.html' %}
-{% block title %}New thread in {{ category.name }} • ElimuTalks{% endblock %}
-{% block meta_description %}Create a new discussion thread in {{ category.name }} and invite peers to share answers and resources.{% endblock %}
-{% block meta_keywords %}new discussion, {{ category.name }}, educational questions, study help{% endblock %}
+{% block title %}New Thread — {{ category.name }} · ElimuTalks{% endblock %}
+{% block meta_description %}Start a new discussion in {{ category.name }} on ElimuTalks.{% endblock %}
+
 {% block content %}
-<section class="card">
-  <h1>New thread — {{ category.name }}</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button class="btn" type="submit">Create thread</button>
-  </form>
-</section>
+<div class="container container--narrow" style="padding-top:2rem;padding-bottom:4rem;">
+
+  <div class="breadcrumb" style="margin-bottom:1.5rem;">
+    <a href="/">Forum</a>
+    <span class="breadcrumb-sep">›</span>
+    <a href="{{ category.get_absolute_url }}">{{ category.name }}</a>
+    <span class="breadcrumb-sep">›</span>
+    <span>New thread</span>
+  </div>
+
+  <div class="card card--elevated" style="padding:2.5rem;">
+    <div style="margin-bottom:2rem;">
+      <span class="thread-badge" style="margin-bottom:0.6rem;display:inline-block;">{{ category.name }}</span>
+      <h1 style="font-size:1.8rem;">Start a discussion</h1>
+      <p class="meta" style="margin-top:0.4rem;">Share your question, insight, or resource with the community.</p>
+    </div>
+
+    <form method="post">
+      {% csrf_token %}
+      {% for field in form %}
+        <div style="margin-bottom:1.25rem;">
+          <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+          {{ field }}
+          {% if field.help_text %}
+            <p class="meta" style="margin-top:0.35rem;">{{ field.help_text }}</p>
+          {% endif %}
+          {% if field.errors %}
+            <ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-top:0.5rem;">
+        <button class="btn" type="submit">Post thread</button>
+        <a class="btn btn--outline" href="{{ category.get_absolute_url }}">Cancel</a>
+      </div>
+    </form>
+  </div>
+
+</div>
 {% endblock %}

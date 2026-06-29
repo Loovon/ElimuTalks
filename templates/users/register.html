@@ -1,13 +1,28 @@
 {% extends 'base.html' %}
-{% block title %}Register • ElimuTalks{% endblock %}
+{% block title %}Create Account — ElimuTalks{% endblock %}
+
 {% block content %}
-<div class="card">
-  <h1>Create account</h1>
-  <form method="post">
+<div class="form-card">
+  <h1>Join ElimuTalks</h1>
+  <p class="form-subtitle">Kenya's premier academic community — free forever.</p>
+
+  <form method="post" novalidate>
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Register</button>
+    {% for field in form %}
+      <div style="margin-bottom:1.1rem;">
+        <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+        {{ field }}
+        {% if field.help_text %}
+          <p class="meta" style="margin-top:0.3rem;font-size:0.78rem;">{{ field.help_text }}</p>
+        {% endif %}
+        {% if field.errors %}
+          <ul class="errorlist">{% for e in field.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        {% endif %}
+      </div>
+    {% endfor %}
+    <button class="btn" type="submit" style="width:100%;justify-content:center;margin-top:0.25rem;">Create account</button>
   </form>
-  <p>Already have an account? <a href="{% url 'login' %}">Login</a>.</p>
+
+  <p class="form-link">Already a member? <a href="{% url 'login' %}">Sign in</a></p>
 </div>
 {% endblock %}
