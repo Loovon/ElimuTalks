@@ -11,14 +11,24 @@ CATEGORY_NAMES = ['KCSE', 'CBC', 'Revision', 'Teachers', 'Parents']
 
 # ── Users ─────────────────────────────────────────────────────────────────────
 EXTRA_USERS = [
-    {'username': 'amina_k',    'email': 'amina@elimutalks.local'},
-    {'username': 'brian_otieno', 'email': 'brian@elimutalks.local'},
-    {'username': 'grace_wambui', 'email': 'grace@elimutalks.local'},
-    {'username': 'mr_kamau',   'email': 'kamau@elimutalks.local'},
-    {'username': 'ms_achieng', 'email': 'achieng@elimutalks.local'},
-    {'username': 'peter_mwangi', 'email': 'peter@elimutalks.local'},
-    {'username': 'lucy_njeri',  'email': 'lucy@elimutalks.local'},
+    {'username': 'amina_k',       'email': 'amina@elimutalks.local'},
+    {'username': 'brian_otieno',  'email': 'brian@elimutalks.local'},
+    {'username': 'grace_wambui',  'email': 'grace@elimutalks.local'},
+    {'username': 'mr_kamau',      'email': 'kamau@elimutalks.local'},
+    {'username': 'ms_achieng',    'email': 'achieng@elimutalks.local'},
+    {'username': 'peter_mwangi',  'email': 'peter@elimutalks.local'},
+    {'username': 'lucy_njeri',    'email': 'lucy@elimutalks.local'},
     {'username': 'samuel_omondi', 'email': 'samuel@elimutalks.local'},
+]
+
+# ── AI persona users (used by the agent to post on the forum) ─────────────────
+AI_PERSONA_USERS = [
+    {'username': 'TeacherAI',   'email': 'teacherai@elimutalks.ai'},
+    {'username': 'LibrarianAI', 'email': 'librarianai@elimutalks.ai'},
+    {'username': 'QuizAI',      'email': 'quizai@elimutalks.ai'},
+    {'username': 'CommunityAI', 'email': 'communityai@elimutalks.ai'},
+    {'username': 'StudentAI',   'email': 'studentai@elimutalks.ai'},
+    {'username': 'ModeratorAI', 'email': 'moderatorai@elimutalks.ai'},
 ]
 
 # ── Articles ──────────────────────────────────────────────────────────────────
@@ -497,15 +507,27 @@ class Command(BaseCommand):
                 obj.save()
             user_objects[u['username']] = obj
 
-        # Keep backward-compat names
-        student = user_objects.get('amina_k') or User.objects.get(username='amina_k')
-        teacher = user_objects.get('mr_kamau') or User.objects.get(username='mr_kamau')
-        self.stdout.write(self.style.SUCCESS(f'Seeded {len(user_objects)} community users.'))
+        # ── AI persona users ────────────────────────────────────────────────
+        for u in AI_PERSONA_USERS:
+            obj, created = User.objects.get_or_create(
+                username=u['username'],
+                defaults={'email': u['email'], 'is_active': True}
+            )
+            if created:
+                obj.set_unusable_password()
+                obj.save()
+        self.stdout.write(self.style.SUCCESS(
+            f'Seeded {len(user_objects)} community users + {len(AI_PERSONA_USERS)} AI persona users.'
+        ))
 
         # ── Categories ─────────────────────────────────────────────────────
         for name in CATEGORY_NAMES:
             Category.objects.get_or_create(name=name, defaults={'slug': slugify(name)})
         self.stdout.write(self.style.SUCCESS('Seeded categories.'))
+
+        # Convenience fallbacks
+        student = user_objects.get('amina_k') or User.objects.filter(username='amina_k').first()
+        teacher = user_objects.get('mr_kamau') or User.objects.filter(username='mr_kamau').first()
 
         # ── Articles ───────────────────────────────────────────────────────
         for data in SEED_ARTICLES:

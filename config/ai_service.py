@@ -1,49 +1,85 @@
 # config/ai_service.py
-# Implements the Elimu AI RAG pipeline, connecting directly to the
-# ChromaDB and Ollama instance that lives in the MyAgent project.
+# Bridge between Django and the Elimu AI agent.
+# Only file that touches sys.path.
 
-import chromadb
-from ollama import embeddings, chat
+import sys
+import os
+import re
 
-# Absolute path to the persistent ChromaDB built by MyAgent/ingest.py
-_CHROMA_PATH = r"C:\Users\Lootus\MyAgent\chroma_db"
+_AGENT_ROOT = r"C:\Users\Lootus\MyAgent"
+if _AGENT_ROOT not in sys.path:
+    sys.path.insert(0, _AGENT_ROOT)
 
-_client = chromadb.PersistentClient(path=_CHROMA_PATH)
-_collection = _client.get_collection("elimu_library")
+os.environ.setdefault("CHROMA_DB_PATH", os.path.join(_AGENT_ROOT, "chroma_db"))
+
+from elimu_ai.router import decide_persona
+
+__all__ = ["ask_agent", "get_persona"]
+
+_MPESA_PAY = "https://www.elimulibrary.com/pay/"
 
 
-def ask_ai(question: str) -> str:
-    """
-    Run a RAG query against the Elimu Library knowledge base.
-    Returns the AI answer as a plain string.
-    """
+def _enrich(answer: str) -> str:
+    """Ensure M-Pesa link is present whenever Elimu Library is mentioned."""
+    if answer and "elimulibrary.com" in answer and "/pay/" not in answer:
+        answer += f"\n\nDocuments cost KES 100–399. Pay via M-Pesa Till 323253 or online: {_MPESA_PAY}"
+    return answer
+
+
+def get_persona(message: str) -> str:
     try:
-        question_embedding = embeddings(
-            model="nomic-embed-text",
-            prompt=question,
-        )["embedding"]
+        return decide_persona(message)
+    except Exception:
+        return "teacher"
 
-        results = _collection.query(
-            query_embeddings=[question_embedding],
-            n_results=3,
+
+def ask_agent(message: str, history: list = None) -> dict:
+    """
+    Run the Elimu AI agent with full conversation history.
+
+    Returns:
+        {"answer": str, "persona": str}
+    """
+    if history is None:
+        history = []
+
+    persona = get_persona(message)
+
+    try:
+        if persona == "teacher":
+            from elimu_ai.tools.teacher import teacher_response
+            answer = teacher_response(message, history=history)
+
+        elif persona == "librarian":
+            from elimu_ai.tools.library import recommend_materials
+            answer = recommend_materials(message)
+
+        elif persona == "quiz":
+            from elimu_ai.tools.quiz import generate_quiz
+            answer = generate_quiz(message)
+
+        elif persona == "community":
+            from elimu_ai.tools.community import create_discussion
+            answer = create_discussion(message)
+
+        else:
+            from elimu_ai.tools.teacher import teacher_response
+            answer = teacher_response(message, history=history)
+
+    except Exception as exc:
+        from urllib.parse import quote
+        fallback_link = "https://www.elimulibrary.com/?s=" + quote(message)
+        answer = (
+            f"Sorry, I ran into a small issue there. "
+            f"You can search the Elimu Library directly here: {fallback_link}"
         )
 
-        context = "\n\n".join(results["documents"][0])
-
-        prompt = (
-            "You are Elimu AI, a helpful educational tutor for ElimuTalks — "
-            "a Kenyan educational community focused on KCSE, CBC, and general academics.\n\n"
-            f"Context from the Elimu Library:\n{context}\n\n"
-            f"Question:\n{question}\n\n"
-            "Answer clearly and concisely:"
+    if not answer:
+        from urllib.parse import quote
+        answer = (
+            "I don't have that in the Elimu Library right now. "
+            "Try searching here: https://www.elimulibrary.com/?s=" + quote(message)
         )
 
-        response = chat(
-            model="qwen2.5-coder:7b",
-            messages=[{"role": "user", "content": prompt}],
-        )
-
-        return response["message"]["content"]
-
-    except Exception as exc:  # pragma: no cover
-        return f"Sorry, I couldn't process your question right now. ({exc})"
+    answer = _enrich(answer)
+    return {"answer": answer, "persona": persona}

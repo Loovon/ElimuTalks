@@ -839,6 +839,24 @@ form button[type="submit"], form .btn {
   .form-card { margin: 1.5rem auto; padding: 1.75rem 1.25rem; }
 }
 
+/* ── Elimu Library links in post/article content ──────────────────────────── */
+a.elimu-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--emerald);
+  font-weight: 600;
+  text-decoration: none;
+  border-bottom: 1.5px solid var(--emerald-mid);
+  padding-bottom: 1px;
+  border-radius: 2px;
+  transition: color var(--transition), border-color var(--transition);
+}
+a.elimu-link:hover {
+  color: var(--emerald-dark);
+  border-color: var(--emerald);
+}
+
 /* ── Elimu AI floating widget ─────────────────────────────────────────────── */
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0;

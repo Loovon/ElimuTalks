@@ -116,9 +116,18 @@
     const toggle   = document.getElementById('ai-toggle');
     const panel    = document.getElementById('ai-panel');
     const closeBtn = document.getElementById('ai-close');
+    const panelTitle = panel.querySelector('.ai-panel-title');
     const form     = document.getElementById('ai-form');
     const input    = document.getElementById('ai-question');
     const log      = document.getElementById('ai-messages');
+
+    const PERSONA_LABELS = {
+      teacher:   { label: 'Teacher AI',   color: '#2f9d6a', icon: '🎓' },
+      librarian: { label: 'Librarian AI', color: '#c9a84c', icon: '📚' },
+      quiz:      { label: 'Quiz AI',      color: '#6366f1', icon: '❓' },
+      community: { label: 'Community AI', color: '#0ea5e9', icon: '💬' },
+      moderator: { label: 'Moderator AI', color: '#64748b', icon: '🛡️' },
+    };
 
     const open  = () => { panel.hidden = false; toggle.setAttribute('aria-expanded','true');  input.focus(); };
     const close = () => { panel.hidden = true;  toggle.setAttribute('aria-expanded','false'); toggle.focus(); };
@@ -127,12 +136,78 @@
     closeBtn.addEventListener('click', close);
     document.addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) close(); });
 
-    function addMsg(text, type) {
+    function updatePersonaBadge(persona) {
+      const meta = PERSONA_LABELS[persona] || PERSONA_LABELS.teacher;
+      const badge = panel.querySelector('.ai-panel-badge');
+      if (badge) {
+        badge.textContent = meta.icon + ' ' + meta.label;
+        badge.style.background = meta.color + '33';
+        badge.style.color = meta.color;
+      }
+    }
+
+    function linkify(text) {
+      // Match ALL elimulibrary.com URLs — including ?s= search URLs with encoded chars
+      // URL chars: letters, digits, and: - _ . ~ : / ? # [ ] @ ! $ & ' ( ) * + , ; = %
+      return text.replace(
+        /(https?:\/\/(?:www\.)?elimulibrary\.com[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)/gi,
+        function(rawUrl) {
+          // Trim trailing punctuation that isn't part of the URL
+          const url = rawUrl.replace(/[.,;:!?)]+$/, '');
+          const isMpesa    = url.includes('/pay/');
+          const isSearch   = url.includes('?s=') || url.includes('/?s');
+          const isCategory = url.includes('/site/category/');
+          const isDocument = url.includes('/site/document/');
+
+          let label, icon;
+          if (isMpesa)         { icon = '💳'; label = 'Pay via M-Pesa to unlock full materials'; }
+          else if (isDocument) { icon = '📄'; label = 'View & buy this document'; }
+          else if (isCategory) { icon = '📂'; label = 'Browse this category on Elimu Library'; }
+          else if (isSearch)   { icon = '🔍'; label = 'Search Elimu Library'; }
+          else                 { icon = '📚'; label = 'Open Elimu Library'; }
+
+          return (
+            `<a href="${url}" target="_blank" rel="noopener noreferrer" ` +
+            `style="color:var(--emerald);font-weight:600;text-decoration:none;` +
+            `display:inline-flex;align-items:center;gap:0.3rem;` +
+            `border-bottom:1.5px solid var(--emerald-mid);padding-bottom:1px;` +
+            `border-radius:2px;" ` +
+            `onmouseover="this.style.color='var(--emerald-dark)'" ` +
+            `onmouseout="this.style.color='var(--emerald)'"` +
+            `>${icon} ${label}</a>`
+          );
+        }
+      );
+    }
+
+    function addMsg(text, type, persona) {
       const d = document.createElement('div');
       d.className = 'ai-msg ai-msg--' + type;
-      const p = document.createElement('p');
-      p.textContent = text;
-      d.appendChild(p);
+
+      if (type === 'bot' && persona) {
+        const meta = PERSONA_LABELS[persona] || PERSONA_LABELS.teacher;
+        const chip = document.createElement('div');
+        chip.style.cssText = 'font-size:0.7rem;font-weight:700;letter-spacing:0.05em;margin-bottom:0.4rem;opacity:0.65;';
+        chip.textContent = meta.icon + ' ' + meta.label.toUpperCase();
+        d.appendChild(chip);
+      }
+
+      // Safely escape HTML, then linkify URLs, then restore line breaks
+      const escaped = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+
+      const withLinks = linkify(escaped);
+
+      // Convert newlines to <br> so numbered lists and links appear on separate lines
+      const withBreaks = withLinks.replace(/\n/g, '<br>');
+
+      const body = document.createElement('div');
+      body.style.cssText = 'font-size:0.875rem;line-height:1.7;margin:0;';
+      body.innerHTML = withBreaks;
+      d.appendChild(body);
+
       log.appendChild(d);
       log.scrollTop = log.scrollHeight;
       return d;
@@ -147,23 +222,66 @@
       return d;
     }
 
+    // Hint chips — clickable example questions
+    const hints = [
+      { text: 'Quiz me on KCSE Chemistry', label: '❓ Quiz' },
+      { text: 'Recommend revision materials for Maths', label: '📚 Library' },
+      { text: 'Explain photosynthesis simply', label: '🎓 Teach' },
+      { text: 'Start a forum discussion on CBC', label: '💬 Discuss' },
+    ];
+    const hintRow = document.createElement('div');
+    hintRow.style.cssText = 'display:flex;gap:0.4rem;flex-wrap:wrap;padding:0.5rem 1rem 0;';
+    hints.forEach(h => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.textContent = h.label;
+      btn.title = h.text;
+      btn.style.cssText = (
+        'font-size:0.72rem;font-weight:600;padding:0.25rem 0.6rem;border-radius:999px;'
+        + 'border:1px solid var(--border);background:var(--bg);color:var(--muted);'
+        + 'cursor:pointer;transition:all 0.15s;white-space:nowrap;'
+      );
+      btn.addEventListener('mouseenter', () => { btn.style.borderColor='var(--emerald)'; btn.style.color='var(--emerald)'; });
+      btn.addEventListener('mouseleave', () => { btn.style.borderColor='var(--border)'; btn.style.color='var(--muted)'; });
+      btn.addEventListener('click', () => { input.value = h.text; input.focus(); });
+      hintRow.appendChild(btn);
+    });
+    // Insert hint row above the input form
+    form.parentNode.insertBefore(hintRow, form);
+
+    // ── Conversation history (kept in memory for this session) ──
+    const history = [];   // [{role:'user'|'assistant', content:'...'}]
+
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
       const q = input.value.trim();
       if (!q) return;
-      addMsg(q, 'user');
+
+      addMsg(q, 'user', null);
+      history.push({ role: 'user', content: q });
+
       input.value = '';
       input.disabled = true;
       form.querySelector('button').disabled = true;
+      hintRow.style.display = 'none';
       const t = addTyping();
+
       try {
-        const res  = await fetch('/ai/ask/', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({question: q}) });
+        const res  = await fetch('/ai/ask/', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ question: q, history: history.slice(-10) }),
+        });
         const data = await res.json();
         t.remove();
-        addMsg(data.answer || data.error || 'No response.', 'bot');
+        const persona = data.persona || 'teacher';
+        updatePersonaBadge(persona);
+        const answer = data.answer || data.error || 'No response.';
+        addMsg(answer, 'bot', persona);
+        history.push({ role: 'assistant', content: answer });
       } catch {
         t.remove();
-        addMsg('Connection error. Make sure Ollama is running.', 'bot');
+        addMsg('Connection error — make sure Ollama is running locally.', 'bot', 'teacher');
       } finally {
         input.disabled = false;
         form.querySelector('button').disabled = false;
