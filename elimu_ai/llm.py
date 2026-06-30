@@ -25,8 +25,12 @@ _DEFAULT_OPENAI_MODEL  = "gpt-4o-mini"
 
 
 def _provider() -> str:
-    return os.getenv("AI_PROVIDER", "ollama").lower().strip()
+    return os.getenv("AI_PROVIDER")
 
+if provider is None:
+    raise RuntimeError(
+        "AI_PROVIDER environment variable is not set."
+    )
 
 # ── Chat: generate a text response ───────────────────────────────────────────
 def generate(
