@@ -136,7 +136,7 @@ def _generate_gemini(messages: list, temperature: float) -> str:
             history.append({"role": "model", "parts": [content]})
             current_prompt = ""
 
-    chat_session = model.start_chat(history=history[:-0] if history else [])
+    chat_session = model.start_chat(history=history if history else [])
     response = chat_session.send_message(current_prompt or messages[-1]["content"])
     return response.text
 
