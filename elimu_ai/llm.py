@@ -5,7 +5,7 @@
 #
 # Switch providers by setting the AI_PROVIDER environment variable:
 #   AI_PROVIDER=ollama        (default — local, free, requires Ollama running)
-#   AI_PROVIDER=gemini        (Google Gemini API — requires GEMINI_API_KEY)
+   AI_PROVIDER=gemini        (Google Gemini API — requires GEMINI_API_KEY)
 #   AI_PROVIDER=openai        (OpenAI — requires OPENAI_API_KEY)
 #
 # Model overrides:
