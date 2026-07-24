@@ -8,8 +8,7 @@ import re
 import requests
 
 FASTAPI_URL = "http://143.198.26.89:8000/chat"
-if _AGENT_ROOT not in sys.path:
-    sys.path.insert(0, _AGENT_ROOT)
+
 
 os.environ.setdefault("CHROMA_DB_PATH", os.path.join(_AGENT_ROOT, "chroma_db"))
 
@@ -48,7 +47,7 @@ def ask_agent(message: str, history: list = None) -> dict:
 
     try:
         if persona == "teacher":
-                    try:
+            try:
             r = requests.post(
                 FASTAPI_URL,
                 json={"message": message},
@@ -103,7 +102,10 @@ def ask_agent(message: str, history: list = None) -> dict:
     answer = _enrich(answer)
 
     return {
-    "answer": answer,
+    data = r.json()
+
+    answer = data.get("answer", "")
+    sources = data.get("sources", [])
     "persona": persona,
-    "sources": sources if "sources" in locals() else [],
+    
 }
