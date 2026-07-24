@@ -101,4 +101,9 @@ def ask_agent(message: str, history: list = None) -> dict:
         )
 
     answer = _enrich(answer)
-    return {"answer": answer, "persona": persona}
+
+    return {
+    "answer": answer,
+    "persona": persona,
+    "sources": sources if "sources" in locals() else [],
+}
