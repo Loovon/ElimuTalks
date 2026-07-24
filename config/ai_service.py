@@ -5,10 +5,10 @@
 import sys
 import os
 import re
+import requests
 
-_AGENT_ROOT = r"C:\Users\Lootus\MyAgent"
-if _AGENT_ROOT not in sys.path:
-    sys.path.insert(0, _AGENT_ROOT)
+FASTAPI_URL = "http://143.198.26.89:8000/chat"
+
 
 os.environ.setdefault("CHROMA_DB_PATH", os.path.join(_AGENT_ROOT, "chroma_db"))
 
@@ -47,8 +47,26 @@ def ask_agent(message: str, history: list = None) -> dict:
 
     try:
         if persona == "teacher":
+            try:
+            r = requests.post(
+                FASTAPI_URL,
+                json={"message": message},
+                timeout=60,
+            )
+        
+            r.raise_for_status()
+        
+            data = r.json()
+        
+            answer = data.get("answer", "")
+        
+        except Exception:
             from elimu_ai.tools.teacher import teacher_response
-            answer = teacher_response(message, history=history)
+        
+            answer = teacher_response(
+                message,
+                history=history,
+            )
 
         elif persona == "librarian":
             from elimu_ai.tools.library import recommend_materials
@@ -82,4 +100,12 @@ def ask_agent(message: str, history: list = None) -> dict:
         )
 
     answer = _enrich(answer)
-    return {"answer": answer, "persona": persona}
+
+    return {
+    data = r.json()
+
+    answer = data.get("answer", "")
+    sources = data.get("sources", [])
+    "persona": persona,
+    
+}
