@@ -200,7 +200,9 @@ GRADE_SUBJECTS = {
 
 for form in ("form1", "form2", "form3", "form4"):
     GRADE_SUBJECTS[form] = GRADE_SUBJECTS["grade10"]
-    SUBJECTS = [
+
+
+SUBJECTS = [
     "mathematics",
     "mathematics activities",
     "english",
