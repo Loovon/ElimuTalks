@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'users',
     'forum',
     'blog',
+    "elimu_ai.apps.ElimuAIConfig",
     'django.contrib.sitemaps',
 ]
 
