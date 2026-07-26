@@ -19,14 +19,14 @@ from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
 from django.views.generic import TemplateView
-from .views import ai_ask
+
 
 urlpatterns = [
     path('admin/', admin.site.urls),
     path('', include('forum.urls')),
     path('users/', include('users.urls')),
     path('blog/', include('blog.urls')),
-    path("ai/ask/", ai_ask, name="ai_ask"),
+    path("ai/", include("elimu_ai.urls")),
 ]
 
 from django.contrib.sitemaps.views import sitemap
