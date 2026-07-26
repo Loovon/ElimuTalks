@@ -1,79 +1,58 @@
 """
 elimu_ai.scheduler
 
-Background scheduler for Elimu AI.
+Background Scheduler for Elimu AI
 
-Runs maintenance tasks automatically.
+Runs periodic maintenance tasks without affecting chat requests.
 
-Examples
+Responsibilities
 
-- refresh embeddings
-- clean memory
-- update vector database
-- crawl new documents
-- create community discussions
-
-This file DOES NOT serve chat requests.
+- Refresh embeddings
+- Refresh vector database
+- Clean expired conversation memory
+- Future:
+    • Crawl new Elimu Library documents
+    • Generate daily discussion posts
+    • Generate quizzes
 """
 
-from apscheduler.schedulers.background import BackgroundScheduler
 import logging
+
+from apscheduler.schedulers.background import BackgroundScheduler
 
 logger = logging.getLogger("elimu_ai.scheduler")
 
-scheduler = BackgroundScheduler()
+scheduler = BackgroundScheduler(timezone="Africa/Nairobi")
 
 
 def refresh_embeddings():
     try:
         from elimu_ai.embeddings import refresh_embeddings
+
         refresh_embeddings()
         logger.info("Embeddings refreshed.")
-    except Exception as e:
-        logger.exception(e)
+
+    except Exception:
+        logger.exception("Embedding refresh failed")
 
 
-def refresh_catalog():
+def refresh_vector_database():
     try:
         from elimu_ai.vector_db import refresh_database
+
         refresh_database()
-        logger.info("Catalog refreshed.")
-    except Exception as e:
-        logger.exception(e)
+        logger.info("Vector database refreshed.")
+
+    except Exception:
+        logger.exception("Vector database refresh failed")
 
 
 def cleanup_memory():
     try:
         from elimu_ai.memory import cleanup_memory
+
         cleanup_memory()
-        logger.info("Memory cleaned.")
-    except Exception as e:
-        logger.exception(e)
+        logger.info("Conversation memory cleaned.")
 
-
-def start_scheduler():
-
-    if scheduler.running:
-        return
-
-    scheduler.add_job(
-        refresh_embeddings,
-        trigger="interval",
-        hours=6,
-    )
-
-    scheduler.add_job(
-        refresh_catalog,
-        trigger="interval",
-        hours=6,
-    )
-
-    scheduler.add_job(
-        cleanup_memory,
-        trigger="interval",
-        hours=24,
-    )
-
-    scheduler.start()
-
-    logger.info("Scheduler started.")
+    except Exception:
+        logger.exception("
