@@ -76,6 +76,21 @@ def create_discussion(topic):
     else:
         cat = "revision"
 
+    
+    from forum.models import Thread
+
+    duplicate = Thread.objects.filter(
+        title__icontains=title
+    ).first()
+
+    if duplicate:
+
+        return (
+            "A similar discussion already exists.\n\n"
+            f"{duplicate.title}\n"
+            f"/thread/{duplicate.slug}/"
+    )
+        
     thread = save_forum_post(title, body, cat, "CommunityAI")
     if thread:
         return (
