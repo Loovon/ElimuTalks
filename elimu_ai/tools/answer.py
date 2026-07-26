@@ -17,7 +17,7 @@ def answer_unanswered_threads():
     )
     count = 0
     for thread in unanswered_threads():
-        if thread.posts.count() == 1:
+        if not thread.posts.filter(author__username="TeacherAI").exists():
             answer = recommend_materials(thread.title)
             Post.objects.create(thread=thread, author=ai_user, content=answer)
             count += 1
