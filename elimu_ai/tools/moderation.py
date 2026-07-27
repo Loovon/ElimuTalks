@@ -177,4 +177,6 @@ def moderate(text, user=None):
         result["reason"] = "Duplicate discussion detected."
         return result
 
+    
     return result
+

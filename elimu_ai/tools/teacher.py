@@ -513,5 +513,4 @@ if catalog_available():
             docs,
             question,
         )
-
 return answer + recommendations
