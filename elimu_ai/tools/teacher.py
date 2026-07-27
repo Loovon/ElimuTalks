@@ -479,3 +479,39 @@ def teacher_response(
 
     # -------------------------------------------------------------------------
     # Conversation memory
+
+
+history_text = build_history(history)
+
+prompt = build_prompt(
+    question=question,
+    context=context,
+    history=history_text,
+    curriculum=curriculum,
+)
+
+answer = generate(
+    prompt=prompt,
+    system=SYSTEM_PROMPT,
+)
+
+recommendations = ""
+
+if catalog_available():
+
+    docs = search_catalog(
+        grade=curriculum["grade"],
+        subject=curriculum["subject"],
+        term=curriculum["term"],
+        year=curriculum["year"],
+        keyword=question,
+        max_results=5,
+    )
+
+    if docs:
+        recommendations = "\n\n" + format_recommendations(
+            docs,
+            question,
+        )
+
+return answer + recommendations
