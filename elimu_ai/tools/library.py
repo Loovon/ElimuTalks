@@ -63,10 +63,11 @@ def recommend_materials(question, forum_category=None):
     Main librarian entry point. Pure catalog lookup — no LLM.
     Always returns exact /site/document/ links.
     """
-    from elimu_ai.tools.teacher import _extract_ctx, _needs_clarification
-    from elimu_ai.catalog_search import search_catalog, format_recommendations, catalog_available
+    
+from elimu_ai.catalog_search import search_catalog, format_recommendations, catalog_available
+from elimu_ai.tools.teacher import extract_context
 
-    ctx = _extract_ctx([{"content": question}])
+    ctx = extract_context([{"content": question}])
 
     # Smart doc-type inference
     doc_type = _infer_doc_type(question)
