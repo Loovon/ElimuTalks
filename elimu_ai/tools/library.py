@@ -2,8 +2,19 @@
 # Librarian persona: pure catalog lookup — ZERO Ollama dependency.
 # Returns exact /site/document/ URLs from the crawled catalog.
 
-import re, sys
+import re
 from urllib.parse import quote
+
+from elimu_ai.catalog_search import (
+    search_catalog,
+    format_recommendations,
+    catalog_available,
+)
+
+from elimu_ai.tools.teacher import (
+    extract_context,
+    needs_clarification,
+)
 
 MPESA_TILL  = "323253"
 PAY_URL     = "https://www.elimulibrary.com/pay/"
@@ -64,9 +75,6 @@ def recommend_materials(question, forum_category=None):
     Always returns exact /site/document/ links.
     """
     
-from elimu_ai.catalog_search import search_catalog, format_recommendations, catalog_available
-from elimu_ai.tools.teacher import (extract_context, needs_clarification,
-)
 
     ctx = extract_context([{"content": question}])
 
