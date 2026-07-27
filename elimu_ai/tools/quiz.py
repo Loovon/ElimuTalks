@@ -75,10 +75,13 @@ def generate_quiz(question):
 
     # Append catalog links — never let LLM write URLs
     try:
-        import sys
-        sys.path.insert(0, r"C:\\Users\\Lootus\\MyAgent")
-       from elimu_ai.tools.teacher import extract_context
-        from elimu_ai.catalog_search import search_catalog, format_recommendations, catalog_available
+        from elimu_ai.tools.teacher import extract_context
+        from elimu_ai.catalog_search import (
+            search_catalog,
+            format_recommendations,
+            catalog_available,
+        )
+
         ctx = extract_context([{"content": question}])
         if catalog_available():
             results = search_catalog(
