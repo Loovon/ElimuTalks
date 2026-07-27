@@ -4,5 +4,5 @@ from .models import Article
 
 @admin.register(Article)
 class ArticleAdmin(admin.ModelAdmin):
-	list_display = ('title', 'author', 'created_at')
-	prepopulated_fields = {'slug': ('title',)}
+    list_display = ('title', 'author', 'created_at')
+    prepopulated_fields = {'slug': ('title',)}

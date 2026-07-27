@@ -5,7 +5,7 @@
 #
 # Switch providers by setting the AI_PROVIDER environment variable:
 #   AI_PROVIDER=ollama        (default — local, free, requires Ollama running)
-   AI_PROVIDER=gemini        (Google Gemini API — requires GEMINI_API_KEY)
+ #AI_PROVIDER=gemini       
 #   AI_PROVIDER=openai        (OpenAI — requires OPENAI_API_KEY)
 #
 # Model overrides:
@@ -15,23 +15,47 @@
 #   OPENAI_MODEL=gpt-4o-mini          (default OpenAI model)
 
 import os
+import logging
 from typing import Optional
 
-# ── Defaults ──────────────────────────────────────────────────────────────────
-_DEFAULT_OLLAMA_MODEL  = "qwen2.5-coder:7b"
-_DEFAULT_EMBED_MODEL   = "nomic-embed-text"
-_DEFAULT_GEMINI_MODEL  = "gemini-1.5-flash"
-_DEFAULT_OPENAI_MODEL  = "gpt-4o-mini"
+logger = logging.getLogger(__name__)
+
+# ---------------------------------------------------------------------
+# Default Models
+# ---------------------------------------------------------------------
+
+_DEFAULT_OLLAMA_MODEL = "qwen2.5-coder:7b"
+_DEFAULT_EMBED_MODEL = "nomic-embed-text"
+
+_DEFAULT_GEMINI_MODEL = "gemini-1.5-flash"
+
+_DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 
 
 def _provider() -> str:
-    return os.getenv("AI_PROVIDER")
+    """
+    Returns the configured AI provider.
 
-if provider is None:
-    raise RuntimeError(
-        "AI_PROVIDER environment variable is not set."
-    )
+    Supported:
+        ollama
+        gemini
+        openai
+    """
 
+    provider = os.getenv("AI_PROVIDER", "ollama").strip().lower()
+
+    if provider not in ("ollama", "gemini", "openai"):
+        logger.warning(
+            "Unknown AI_PROVIDER '%s'. Falling back to Ollama.",
+            provider,
+        )
+        provider = "ollama"
+
+    return provider
+
+
+def _log_error(message: str):
+    logger.exception(message)
 # ── Chat: generate a text response ───────────────────────────────────────────
 def generate(
     prompt: str,

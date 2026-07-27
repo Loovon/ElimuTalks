@@ -1,4 +1,4 @@
-﻿# elimu_ai/tools/forum.py  (patched by ElimuTalks)
+# elimu_ai/tools/forum.py  (patched by ElimuTalks)
 from django.utils.text import slugify
 from elimu_ai.llm import generate as _llm_generate
 
@@ -76,7 +76,7 @@ def create_discussion(topic):
     else:
         cat = "revision"
 
-    
+
     from forum.models import Thread
 
     duplicate = Thread.objects.filter(
@@ -90,7 +90,7 @@ def create_discussion(topic):
             f"{duplicate.title}\n"
             f"/thread/{duplicate.slug}/"
     )
-        
+
     thread = save_forum_post(title, body, cat, "CommunityAI")
     if thread:
         return (

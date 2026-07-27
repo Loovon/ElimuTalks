@@ -227,7 +227,7 @@ SUBJECTS = [
     "cre",
     "ire",
 ]
-    
+
 def extract_context(messages):
 
     text = " ".join(
@@ -271,7 +271,7 @@ def extract_context(messages):
             break
 
     return ctx
-    
+
 def subject_exists(grade, subject):
 
     if not grade or not subject:
@@ -296,7 +296,7 @@ def subject_exists(grade, subject):
             return False, g.replace("grade", "Grade ").replace("form", "Form ")
 
     return False, None
-    
+
 def needs_clarification(ctx):
 
     if ctx["subject"]:
@@ -481,36 +481,36 @@ def teacher_response(
     # Conversation memory
 
 
-history_text = build_history(history)
+    history_text = build_history(history)
 
-prompt = build_prompt(
-    question=question,
-    context=context,
-    history=history_text,
-    curriculum=curriculum,
-)
-
-answer = generate(
-    prompt=prompt,
-    system=SYSTEM_PROMPT,
-)
-
-recommendations = ""
-
-if catalog_available():
-
-    docs = search_catalog(
-        grade=curriculum["grade"],
-        subject=curriculum["subject"],
-        term=curriculum["term"],
-        year=curriculum["year"],
-        keyword=question,
-        max_results=5,
+    prompt = build_prompt(
+        question=question,
+        context=context,
+        history=history_text,
+        curriculum=curriculum,
     )
 
-    if docs:
-        recommendations = "\n\n" + format_recommendations(
-            docs,
-            question,
+    answer = generate(
+        prompt=prompt,
+        system=SYSTEM_PROMPT,
+    )
+
+    recommendations = ""
+
+    if catalog_available():
+
+        docs = search_catalog(
+            grade=curriculum["grade"],
+            subject=curriculum["subject"],
+            term=curriculum["term"],
+            year=curriculum["year"],
+            keyword=question,
+            max_results=5,
         )
-return answer + recommendations
+
+        if docs:
+            recommendations = "\n\n" + format_recommendations(
+                docs,
+                question,
+            )
+    return answer + recommendations
