@@ -332,7 +332,7 @@ def build_prompt(
     prompt.append("Conversation History:")
 
     if history:
-    prompt.append(str(history))
+        prompt.append(str(history))
 
     prompt.append("")
 
