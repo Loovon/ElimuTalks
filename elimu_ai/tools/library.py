@@ -59,28 +59,6 @@ def _infer_user_role(text):
     return "teacher" if any(k in t for k in teacher_kws) else "student"
 
 
-def recommend_materials(question, forum_category=None):
-    """
-    Main librarian entry point. Pure catalog lookup — no LLM.
-    Always returns exact /site/document/ links.
-    """
-    from elimu_ai.tools.teacher import _extract_ctx, _needs_clarification
-    from elimu_ai.catalog_search import search_catalog, format_recommendations, catalog_available
-
-    ctx = _extract_ctx([{"content": question}])
-
-    # Smart doc-type inference
-    doc_type = _infer_doc_type(question)
-    # Resolve subject aliases (maths -> mathematics, bio -> biology, etc.)
-    if ctx.get("subject"):
-        try:
-            from elimu_ai.catalog_search import _resolve_subject
-            resolved = _resolve_subject(ctx["subject"])
-            if resolved:
-                ctx["subject"] = resolved.title()
-        except Exception:
-            pass
-
 
     user_role = _infer_user_role(question)
 
