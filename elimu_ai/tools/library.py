@@ -107,7 +107,7 @@ def recommend_materials(question, forum_category=None):
 
     # Ask for clarification only if truly nothing to search on
     if not ctx.get("grade") and not ctx.get("subject"):
-        clarify = needs_clarification(ctx, question)
+        clarify = needs_clarification(ctx)
         if clarify:
             return clarify
 
