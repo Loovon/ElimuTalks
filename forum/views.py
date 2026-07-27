@@ -78,10 +78,8 @@ def thread_detail(request, slug):
             post = post_form.save(commit=False)
             post.thread = thread
             post.author = request.user
-            
             # AI Moderation
             result = moderate(post.content, request.user)
-            
             if not result["approved"]:
                 return render(
                     request,
