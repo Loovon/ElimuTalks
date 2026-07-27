@@ -88,8 +88,7 @@ def thread_detail(request, slug):
             post.save()
             return redirect('thread', slug=slug)
     return render(request, 'forum/thread.html', {'thread': thread, 'post_form': post_form})
+    result = moderate(post.content)
 
-result = moderate(post.content)
-
-if not result["approved"]:
+    if not result["approved"]:
     reject_post()
