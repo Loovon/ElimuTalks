@@ -24,7 +24,7 @@ from urllib.parse import quote
 
 from elimu_ai.llm import generate
 from elimu_ai.rag import retrieve_context
-from elimu_ai.memory import build_history
+from elimu_ai.memory import conversation_text
 from elimu_ai.catalog_search import (
     search_catalog,
     format_recommendations,
@@ -332,7 +332,7 @@ def build_prompt(
     prompt.append("Conversation History:")
 
     if history:
-        prompt.append(history)
+    prompt.append(str(history))
 
     prompt.append("")
 
@@ -481,7 +481,7 @@ def teacher_response(
     # Conversation memory
 
 
-    history_text = build_history(history)
+    history_text = conversation_text(history)
 
     prompt = build_prompt(
         question=question,
