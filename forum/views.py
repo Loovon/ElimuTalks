@@ -78,6 +78,20 @@ def thread_detail(request, slug):
             post = post_form.save(commit=False)
             post.thread = thread
             post.author = request.user
+            
+            # AI Moderation
+            result = moderate(post.content, request.user)
+            
+            if not result["approved"]:
+                return render(
+                    request,
+                    "forum/thread.html",
+                    {
+                        "thread": thread,
+                        "post_form": post_form,
+                        "moderation_error": result["reason"],
+                    },
+                )
             parent_id = request.POST.get('parent')
             if parent_id:
                 try:
@@ -88,7 +102,3 @@ def thread_detail(request, slug):
             post.save()
             return redirect('thread', slug=slug)
     return render(request, 'forum/thread.html', {'thread': thread, 'post_form': post_form})
-    result = moderate(post.content)
-
-    if not result["approved"]:
-    reject_post()
