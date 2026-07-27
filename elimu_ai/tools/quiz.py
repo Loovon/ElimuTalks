@@ -77,9 +77,9 @@ def generate_quiz(question):
     try:
         import sys
         sys.path.insert(0, r"C:\\Users\\Lootus\\MyAgent")
-        from elimu_ai.tools.teacher import _extract_ctx
+       from elimu_ai.tools.teacher import extract_context
         from elimu_ai.catalog_search import search_catalog, format_recommendations, catalog_available
-        ctx = _extract_ctx([{"content": question}])
+        ctx = extract_context([{"content": question}])
         if catalog_available():
             results = search_catalog(
                 grade=ctx.get("grade"),
