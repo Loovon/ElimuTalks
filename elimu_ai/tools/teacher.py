@@ -473,7 +473,7 @@ def teacher_response(
     # -------------------------------------------------------------------------
 
     context = retrieve_context(
-        query=query,
+        query_text=query,
         top_k=5,
     )
 
