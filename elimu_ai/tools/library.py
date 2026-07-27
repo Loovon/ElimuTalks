@@ -65,7 +65,8 @@ def recommend_materials(question, forum_category=None):
     """
     
 from elimu_ai.catalog_search import search_catalog, format_recommendations, catalog_available
-from elimu_ai.tools.teacher import extract_context
+from elimu_ai.tools.teacher import (extract_context, needs_clarification,
+)
 
     ctx = extract_context([{"content": question}])
 
@@ -98,7 +99,7 @@ from elimu_ai.tools.teacher import extract_context
 
     # Ask for clarification only if truly nothing to search on
     if not ctx.get("grade") and not ctx.get("subject"):
-        clarify = _needs_clarification(ctx, question)
+        clarify = needs_clarification(ctx, question)
         if clarify:
             return clarify
 
