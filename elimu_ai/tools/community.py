@@ -7,8 +7,7 @@ from elimu_ai.tools.forum import create_discussion as create_new
 def create_discussion(topic):
 
     existing = (
-        Thread.objects
-        .filter(
+        Thread.objects.filter(
             Q(title__icontains=topic) |
             Q(posts__content__icontains=topic)
         )
@@ -16,19 +15,19 @@ def create_discussion(topic):
         [:5]
     )
 
-    if existing:
+    if existing.exists():
 
         response = [
             "This topic is already being discussed on ElimuTalks.",
             "",
-            "Here are the existing discussions:",
-            ""
+            "Join one of these discussions instead:",
+            "",
         ]
 
         for thread in existing:
             response.append(
-                f"• {thread.title}\n"
-                f"/thread/{thread.slug}/"
+                f"{thread.title}\n"
+                f"/thread/{thread.slug}/\n"
             )
 
         return "\n".join(response)
