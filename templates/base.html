@@ -150,7 +150,7 @@
       // Match ALL elimulibrary.com URLs — including ?s= search URLs with encoded chars
       // URL chars: letters, digits, and: - _ . ~ : / ? # [ ] @ ! $ & ' ( ) * + , ; = %
       return text.replace(
-        /(https?:\/\/(?:www\.)?elimulibrary\.com[^\s<]+)/gi,
+        /(https?:\/\/(?:www\.)?elimulibrary\.com[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)/gi,
         function(rawUrl) {
           // Trim trailing punctuation that isn't part of the URL
           const url = rawUrl.replace(/[.,;:!?)]+$/, '');
