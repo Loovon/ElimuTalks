@@ -150,7 +150,7 @@
       // Match ALL elimulibrary.com URLs — including ?s= search URLs with encoded chars
       // URL chars: letters, digits, and: - _ . ~ : / ? # [ ] @ ! $ & ' ( ) * + , ; = %
       return text.replace(
-        /(https?:\/\/(?:www\.)?elimulibrary\.com[A-Za-z0-9\-._~:/?#[\]@!$&'()*+,;=%]*)/gi,
+        /(https?:\/\/(?:www\.)?elimulibrary\.com[^\s<]+)/gi,
         function(rawUrl) {
           // Trim trailing punctuation that isn't part of the URL
           const url = rawUrl.replace(/[.,;:!?)]+$/, '');
@@ -167,7 +167,7 @@
           else                 { icon = '📚'; label = 'Open Elimu Library'; }
 
           return (
-            `<a href="${url}" target="_blank" rel="noopener noreferrer" ` +
+            `<a href="${url}" rel="noopener noreferrer" ` +
             `style="color:var(--emerald);font-weight:600;text-decoration:none;` +
             `display:inline-flex;align-items:center;gap:0.3rem;` +
             `border-bottom:1.5px solid var(--emerald-mid);padding-bottom:1px;` +
