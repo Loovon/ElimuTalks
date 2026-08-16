@@ -54,8 +54,8 @@ INSTALLED_APPS = [
     'users',
     'forum',
     'blog',
-    "ai_api",
-    "elimu_ai.apps.ElimuAIConfig",
+    'api',                          # thin AI API for DigitalOcean worker
+    'elimu_ai.apps.ElimuAIConfig',  # minimal config only — no scheduler
     'django.contrib.sitemaps',
 ]
 
@@ -174,3 +174,17 @@ LOGOUT_REDIRECT_URL = 'login'
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+# ── Production security (active on Vercel/HTTPS) ──────────────────────────────
+if not DEBUG:
+    SECURE_SSL_REDIRECT          = True
+    SECURE_HSTS_SECONDS          = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD          = True
+    SESSION_COOKIE_SECURE        = True
+    CSRF_COOKIE_SECURE           = True
+    CSRF_TRUSTED_ORIGINS = [
+        "https://elimutalks.com",
+        "https://www.elimutalks.com",
+        "https://*.vercel.app",
+    ]

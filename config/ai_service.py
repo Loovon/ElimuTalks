@@ -1,105 +1,61 @@
 # config/ai_service.py
 """
-Bridge between Django (Vercel) and the Elimu AI server (DigitalOcean).
-
-Django only determines the persona and forwards the request to the
-FastAPI AI service. If the AI service is unavailable, a friendly
-fallback response is returned.
+Thin bridge for the /ai/ask/ widget endpoint.
+Forwards chat requests to the DigitalOcean FastAPI AI service.
+No local AI processing — all reasoning is on DigitalOcean.
 """
 
+import os
+import logging
 import requests
 
-from elimu_ai.router import decide_persona
+logger = logging.getLogger(__name__)
 
-__all__ = ["ask_agent", "get_persona"]
+AI_SERVICE_URL = os.getenv("AI_SERVICE_URL", "").rstrip("/")
 
-FASTAPI_URL = "http://143.198.26.89:8000/chat"
-
-MPESA_PAY = "https://www.elimulibrary.com/pay/"
+__all__ = ["ask_agent"]
 
 
-def _enrich(answer: str) -> str:
+def ask_agent(message: str, history: list = None, session_key: str = None, user=None) -> dict:
     """
-    Add payment instructions whenever Elimu Library links are returned.
+    Forward a chat request to the DigitalOcean AI service.
+    Returns {"answer": str, "persona": str, "sources": list}
     """
-    if (
-        answer
-        and "elimulibrary.com" in answer.lower()
-        and "/pay/" not in answer.lower()
-    ):
-        answer += (
-            "\n\n"
-            f"Documents cost KES 100–399.\n"
-            f"Pay via M-Pesa Till 323253 or online:\n"
-            f"{MPESA_PAY}"
-        )
-
-    return answer
-
-
-def get_persona(message: str) -> str:
-    """
-    Detect which AI persona should answer.
-    """
-    try:
-        return decide_persona(message)
-    except Exception:
-        return "teacher"
-
-
-def ask_agent(message: str, history=None) -> dict:
-    """
-    Send the request to the FastAPI AI server.
-
-    Returns:
-        {
-            "answer": "...",
-            "persona": "...",
-            "sources": [...]
-        }
-    """
-
     if history is None:
         history = []
 
-    persona = get_persona(message)
+    if not AI_SERVICE_URL:
+        logger.warning("AI_SERVICE_URL not configured — AI chat unavailable")
+        return {
+            "answer": "The AI service is not configured. Please contact support.",
+            "persona": "teacher",
+            "sources": [],
+            "ctx": {},
+        }
 
     try:
-        response = requests.post(
-            FASTAPI_URL,
-            json={
-                "message": message,
-                "history": history,
-                "persona": persona,
-            },
+        resp = requests.post(
+            f"{AI_SERVICE_URL}/chat",
+            json={"message": message, "history": history},
+            headers={"Authorization": f"Bearer {os.getenv('AI_SHARED_SECRET', '')}"},
             timeout=60,
         )
-
-        response.raise_for_status()
-
-        data = response.json()
-
-        answer = data.get("answer", "")
-        sources = data.get("sources", [])
-
-        if not answer:
-            answer = (
-                "I couldn't find a suitable answer from the AI service."
-            )
-
-    except requests.exceptions.RequestException:
-
-        answer = (
-            "The Elimu AI service is currently unavailable. "
-            "Please try again in a few moments."
-        )
-
-        sources = []
-
-    answer = _enrich(answer)
-
-    return {
-        "answer": answer,
-        "persona": persona,
-        "sources": sources,
-    }
+        resp.raise_for_status()
+        data = resp.json()
+        return {
+            "answer":  data.get("answer", ""),
+            "persona": data.get("persona", "teacher"),
+            "sources": data.get("sources", []),
+            "ctx":     data.get("ctx", {}),
+        }
+    except requests.exceptions.RequestException as exc:
+        logger.error("AI service unavailable: %s", exc)
+        return {
+            "answer": (
+                "The Elimu AI service is temporarily unavailable. "
+                "Please try again in a few moments."
+            ),
+            "persona": "teacher",
+            "sources": [],
+            "ctx": {},
+        }

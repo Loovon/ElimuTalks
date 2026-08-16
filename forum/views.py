@@ -6,7 +6,7 @@ from django.utils.text import slugify
 from .models import Category, Thread, Post
 from .forms import ThreadForm, PostForm
 from blog.models import Article
-from elimu_ai.tools.moderation import moderate
+from .moderation import moderate
 
 def _build_unique_slug(title):
     base_slug = slugify(title)

@@ -1,13 +1,8 @@
 from django.urls import path
+from config.views import ai_ask
 
-from .views import ask_ai
-
+# /ai/ask/ — thin proxy to the DigitalOcean AI service
+# No local AI processing. All reasoning is on DigitalOcean.
 urlpatterns = [
-
-    path(
-        "ask/",
-        ask_ai,
-        name="elimu_ai_ask",
-    ),
-
+    path("ask/", ai_ask, name="elimu_ai_ask"),
 ]
