@@ -308,3 +308,142 @@ def active_threads(request):
         "max_posts": max_posts,
         "limit": limit,
     })
+
+
+
+@csrf_exempt
+def post_ai_answer(request):
+    """
+    POST /api/ai/forum/answers/
+
+    Allows the autonomous AI worker to post an answer to an
+    existing forum thread.
+
+    Expected JSON:
+        {
+            "thread_id": 123,
+            "content": "AI answer...",
+            "idempotency_key": "..."
+        }
+    """
+
+    if request.method != "POST":
+        return JsonResponse({"error": "Method not allowed"}, status=405)
+
+    if not _check_ai_secret(request):
+        return JsonResponse({"error": "Unauthorized"}, status=401)
+
+    import json
+
+    try:
+        data = json.loads(request.body or "{}")
+    except json.JSONDecodeError:
+        return JsonResponse({"error": "Invalid JSON"}, status=400)
+
+    thread_id = data.get("thread_id")
+    content = str(data.get("content", "")).strip()
+    idempotency_key = str(data.get("idempotency_key", "")).strip()
+
+    if not thread_id:
+        return JsonResponse({
+            "error": "thread_id is required"
+        }, status=400)
+
+    if not content:
+        return JsonResponse({
+            "error": "content is required"
+        }, status=400)
+
+    try:
+        thread = (
+            Thread.objects
+            .select_related("category")
+            .get(id=thread_id)
+        )
+    except Thread.DoesNotExist:
+        return JsonResponse({
+            "error": "Thread not found",
+            "thread_id": thread_id,
+        }, status=404)
+
+    # ---------------------------------------------------------
+    # Idempotency protection
+    # ---------------------------------------------------------
+    #
+    # We do not create a new database architecture here.
+    # The worker already supplies an idempotency key.
+    #
+    # Store/check the key through Django's cache so a retry of
+    # the same operation cannot create another identical post.
+    #
+    from django.core.cache import cache
+
+    cache_key = None
+
+    if idempotency_key:
+        cache_key = f"elimu-ai-answer:{idempotency_key}"
+
+        existing_post_id = cache.get(cache_key)
+
+        if existing_post_id:
+            try:
+                existing_post = Post.objects.get(id=existing_post_id)
+
+                return JsonResponse({
+                    "success": True,
+                    "created": False,
+                    "duplicate": True,
+                    "post_id": existing_post.id,
+                    "thread_id": thread.id,
+                    "message": "Idempotent retry — existing answer returned.",
+                })
+            except Post.DoesNotExist:
+                cache.delete(cache_key)
+
+    # ---------------------------------------------------------
+    # Find the AI worker account
+    # ---------------------------------------------------------
+
+    from django.contrib.auth.models import User
+
+    ai_user = User.objects.filter(
+        username="elimu_ai_worker"
+    ).first()
+
+    if not ai_user:
+        return JsonResponse({
+            "error": "AI worker user does not exist",
+            "username": "elimu_ai_worker",
+        }, status=500)
+
+    # ---------------------------------------------------------
+    # Create the forum post
+    # ---------------------------------------------------------
+
+    post = Post.objects.create(
+        thread=thread,
+        author=ai_user,
+        content=content,
+    )
+
+    # ---------------------------------------------------------
+    # Remember successful operation for idempotent retries
+    # ---------------------------------------------------------
+
+    if cache_key:
+        cache.set(
+            cache_key,
+            post.id,
+            timeout=60 * 60 * 24 * 7,
+        )
+
+    return JsonResponse({
+        "success": True,
+        "created": True,
+        "duplicate": False,
+        "post_id": post.id,
+        "thread_id": thread.id,
+        "thread_slug": thread.slug,
+        "author": ai_user.username,
+        "created_at": post.created_at.isoformat(),
+    }, status=201)
