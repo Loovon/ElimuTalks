@@ -1,0 +1,38 @@
+[
+{
+  "model": "auth.user",
+  "pk": 1,
+  "fields": {
+    "password": "",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "test_persona",
+    "first_name": "",
+    "last_name": "",
+    "email": "test_persona@elimutalks.ai",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-08-15T21:37:58.164Z",
+    "groups": [],
+    "user_permissions": []
+  }
+},
+{
+  "model": "auth.user",
+  "pk": 2,
+  "fields": {
+    "password": "",
+    "last_login": null,
+    "is_superuser": false,
+    "username": "elimu_ai_worker",
+    "first_name": "",
+    "last_name": "",
+    "email": "elimu_ai_worker@elimutalks.ai",
+    "is_staff": false,
+    "is_active": true,
+    "date_joined": "2026-08-15T21:38:02.043Z",
+    "groups": [],
+    "user_permissions": []
+  }
+}
+]

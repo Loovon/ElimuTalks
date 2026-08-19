@@ -6,4 +6,5 @@ urlpatterns = [
     path('forum/<slug:slug>/', category_detail, name='category'),
     path('forum/<slug:slug>/new/', thread_create, name='thread_create'),
     path('thread/<slug:slug>/', thread_detail, name='thread'),
+    
 ]
