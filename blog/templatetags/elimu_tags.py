@@ -75,13 +75,19 @@ def _linkify_elimu(text: str) -> str:
 def render_post(value, autoescape=True):
     """
     Render forum post / article content safely:
-    1. Strip any markdown (##, **, __, backticks, LaTeX)
-    2. Escape HTML
-    3. Convert newlines to <br>
-    4. Make elimulibrary.com URLs clickable anchors
+    1. Strip idempotency prefix [idem:xxx] stored by the AI API
+    2. Strip any markdown (##, **, __, backticks, LaTeX)
+    3. Escape HTML
+    4. Convert newlines to <br>
+    5. Make elimulibrary.com URLs clickable anchors
     """
-    # Strip markdown first (on raw text, before escaping)
-    text = strip_markdown(str(value))
+    text = str(value)
+    # Strip idempotency marker added by /api/ai/forum/answers/
+    # Format: [idem:hexdigest]\ncontent
+    if text.startswith('[idem:') and ']\n' in text[:40]:
+        text = text[text.index(']\n') + 2:]
+    # Strip markdown
+    text = strip_markdown(text)
     # Escape HTML entities
     if autoescape:
         text = escape(text)

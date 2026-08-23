@@ -74,7 +74,7 @@ def _idem_slug(key: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# AI user helper
+# AI user helpers (legacy + fallback)
 # ---------------------------------------------------------------------------
 
 _AI_USER_CACHE: dict = {}
@@ -82,8 +82,9 @@ _AI_USER_CACHE: dict = {}
 
 def _get_or_create_ai_user(username: str) -> User:
     """
-    Get or create a Django user that represents an AI persona.
-    The DigitalOcean worker passes a persona username in the request.
+    Get or create a Django user for a given username.
+    Used for the fallback/legacy path only.
+    Named personas (ai_username) must already exist — see _resolve_ai_persona_user.
     """
     if username in _AI_USER_CACHE:
         return _AI_USER_CACHE[username]
@@ -103,6 +104,79 @@ def _get_or_create_ai_user(username: str) -> User:
 
 def _default_ai_user() -> User:
     return _get_or_create_ai_user("elimu_ai_worker")
+
+
+# ---------------------------------------------------------------------------
+# Persona resolution helper
+# ---------------------------------------------------------------------------
+
+def _resolve_ai_persona_user(data: dict) -> tuple:
+    """
+    Resolve the correct Django User for an AI persona request.
+
+    Priority:
+    1. ai_username field (stable username from DigitalOcean worker)
+    2. author field (legacy fallback)
+    3. elimu_ai_worker (default fallback for requests without any persona info)
+
+    Returns:
+        (user, error_response_or_None)
+        If error_response is not None, return it immediately to the caller.
+
+    Rules:
+    - If ai_username is supplied, the user MUST already exist in the DB.
+      We do NOT auto-create named personas — they must be seeded.
+      If it doesn't exist, return a 422 error so the worker can diagnose.
+    - If only the legacy 'author' field is supplied, use get-or-create
+      (backward compat with old worker versions).
+    - If nothing is supplied, use the elimu_ai_worker fallback.
+    """
+    persona_key  = str(data.get("persona_key",    "") or "").strip()
+    ai_username  = str(data.get("ai_username",    "") or "").strip()
+    ai_display   = str(data.get("ai_display_name","") or "").strip()
+    ai_role      = str(data.get("ai_role",        "") or "").strip()
+    legacy_author= str(data.get("author",         "") or "").strip()
+
+    # ── Case 1: named persona (preferred path) ────────────────────────────
+    if ai_username:
+        user = User.objects.filter(username=ai_username).first()
+        if user is None:
+            logger.warning(
+                "AI persona user not found: persona_key=%s ai_username=%s display=%s role=%s",
+                persona_key or "none", ai_username, ai_display or "none", ai_role or "none",
+            )
+            error = JsonResponse(
+                {
+                    "error":        "AI persona user does not exist",
+                    "persona_key":  persona_key,
+                    "ai_username":  ai_username,
+                    "hint":         (
+                        "Seed this user in ElimuTalks before the worker can post as this persona."
+                    ),
+                },
+                status=422,
+            )
+            return None, error
+
+        logger.info(
+            "AI persona resolved: persona_key=%s ai_username=%s resolved_user=%s display=%s",
+            persona_key or "none", ai_username, user.username, ai_display or "none",
+        )
+        return user, None
+
+    # ── Case 2: legacy 'author' field (get-or-create for compat) ─────────
+    if legacy_author and legacy_author != "elimu_ai_worker":
+        user = _get_or_create_ai_user(legacy_author)
+        logger.info(
+            "AI persona resolved via legacy author field: author=%s resolved_user=%s",
+            legacy_author, user.username,
+        )
+        return user, None
+
+    # ── Case 3: fallback ──────────────────────────────────────────────────
+    user = _default_ai_user()
+    logger.info("AI persona: no persona supplied, using fallback user=%s", user.username)
+    return user, None
 
 
 # ---------------------------------------------------------------------------
@@ -238,14 +312,18 @@ def forum_discussions(request):
     Create a new forum thread (AI-generated discussion).
 
     Body: {
-        "title":        "...",
-        "body":         "...",
-        "category":     "...",   # slug or name
-        "author":       "...",   # AI persona username (optional)
-        "ai_generated": true
+        "title":          "...",
+        "body":           "...",
+        "category":       "...",       # slug or name
+        "ai_generated":   true,
+        "persona_key":    "student_03",
+        "ai_username":    "kevin_kamau",
+        "ai_display_name":"Kevin Kamau",
+        "ai_role":        "Student",
+        "author":         "..."        # legacy fallback
     }
 
-    Supports Idempotency-Key header to prevent duplicate creation.
+    Supports Idempotency-Key header.
     """
     try:
         data = json.loads(request.body)
@@ -255,13 +333,22 @@ def forum_discussions(request):
     title    = (data.get("title") or "").strip()
     body     = (data.get("body")  or "").strip()
     cat_hint = (data.get("category") or "").strip()
-    author_username = (data.get("author") or "elimu_ai_worker").strip()
 
     if not title or not body:
         return JsonResponse({"error": "title and body are required"}, status=400)
 
+    # ── Resolve persona → Django User ─────────────────────────────────────
+    author, err = _resolve_ai_persona_user(data)
+    if err:
+        return err
+
     # ── Idempotency ────────────────────────────────────────────────────────
-    idem_key = _idempotency_key(request)
+    idem_key = (
+        request.headers.get("Idempotency-Key")
+        or request.META.get("HTTP_IDEMPOTENCY_KEY")
+        or str(data.get("idempotency_key", "") or "").strip()
+        or None
+    )
     if idem_key:
         idem_slug = _idem_slug(idem_key)
         existing = Thread.objects.filter(slug__startswith=idem_slug).first()
@@ -272,7 +359,7 @@ def forum_discussions(request):
                 "slug":     existing.slug,
                 "url":      f"/thread/{existing.slug}/",
                 "category": existing.category.name,
-                "created":  False,  # was already created
+                "created":  False,
             }, status=200)
 
     # ── Find category ──────────────────────────────────────────────────────
@@ -288,10 +375,7 @@ def forum_discussions(request):
     if not category:
         return JsonResponse({"error": "No categories exist in the database"}, status=500)
 
-    # ── Create thread + opening post ──────────────────────────────────────
-    author = _get_or_create_ai_user(author_username)
-
-    # Build slug — use idempotency key if available for determinism
+    # ── Build slug ─────────────────────────────────────────────────────────
     if idem_key:
         slug = _idem_slug(idem_key)
         n = 1
@@ -302,6 +386,7 @@ def forum_discussions(request):
     else:
         slug = _unique_thread_slug(title)
 
+    # ── Create thread + opening post ───────────────────────────────────────
     thread = Thread.objects.create(
         title=title,
         slug=slug,
@@ -314,7 +399,10 @@ def forum_discussions(request):
         content=body,
     )
 
-    logger.info("AI discussion created: '%s' in %s by %s", title, category.name, author.username)
+    logger.info(
+        "AI discussion created: '%s' in %s by %s persona_key=%s",
+        title, category.name, author.username, data.get("persona_key", "none"),
+    )
 
     return JsonResponse({
         "id":       thread.id,
@@ -337,10 +425,14 @@ def forum_answers(request):
     Post an AI-generated reply to an existing thread.
 
     Body: {
-        "thread_id": 123,
-        "content":   "...",
-        "author":    "...",   # AI persona username (optional)
-        "ai_generated": true
+        "thread_id":      123,
+        "content":        "...",
+        "ai_generated":   true,
+        "persona_key":    "student_03",        # DigitalOcean persona key
+        "ai_username":    "kevin_kamau",       # maps to existing Django User
+        "ai_display_name":"Kevin Kamau",       # for diagnostics only
+        "ai_role":        "Student",           # for diagnostics only
+        "author":         "..."                # legacy fallback (older worker versions)
     }
 
     Supports Idempotency-Key header.
@@ -350,33 +442,43 @@ def forum_answers(request):
     except json.JSONDecodeError:
         return JsonResponse({"error": "Invalid JSON"}, status=400)
 
-    thread_id       = data.get("thread_id")
-    content         = (data.get("content") or "").strip()
-    author_username = (data.get("author") or "elimu_ai_worker").strip()
+    thread_id = data.get("thread_id")
+    content   = (data.get("content") or "").strip()
 
     if not thread_id or not content:
         return JsonResponse({"error": "thread_id and content are required"}, status=400)
 
-    # ── Idempotency ────────────────────────────────────────────────────────
-    idem_key = _idempotency_key(request)
+    # ── Resolve persona → Django User ─────────────────────────────────────
+    author, err = _resolve_ai_persona_user(data)
+    if err:
+        return err
+
+    # ── Idempotency — check header first, body field as fallback ─────────
+    idem_key = (
+        request.headers.get("Idempotency-Key")
+        or request.META.get("HTTP_IDEMPOTENCY_KEY")
+        or str(data.get("idempotency_key", "") or "").strip()
+        or None
+    )
     if idem_key:
         digest = hashlib.sha256(idem_key.encode()).hexdigest()[:24]
-        # Store idempotency key in content prefix (invisible to readers)
-        # Check for existing post with same digest marker
         existing = Post.objects.filter(
             thread_id=thread_id,
             content__startswith=f"[idem:{digest}]",
         ).first()
         if existing:
-            # Strip marker for the response
+            # Return clean content (strip the idem prefix for the caller)
+            clean = existing.content
+            if clean.startswith(f"[idem:{digest}]\n"):
+                clean = clean[len(f"[idem:{digest}]\n"):]
             return JsonResponse({
                 "id":        existing.id,
                 "thread_id": existing.thread_id,
                 "author":    existing.author.username,
+                "content":   clean,
                 "created":   False,
             }, status=200)
-        # Prefix will be stripped on save — store invisibly
-        content_to_save = f"[idem:{digest}]\n{content}" if idem_key else content
+        content_to_save = f"[idem:{digest}]\n{content}"
     else:
         content_to_save = content
         digest = None
@@ -387,25 +489,27 @@ def forum_answers(request):
     except Thread.DoesNotExist:
         return JsonResponse({"error": f"Thread {thread_id} not found"}, status=404)
 
-    author = _get_or_create_ai_user(author_username)
-
     post = Post.objects.create(
         thread=thread,
         author=author,
         content=content_to_save,
     )
 
-    # Strip idempotency prefix from stored content after creation
-    if digest and post.content.startswith(f"[idem:{digest}]"):
-        post.content = content
-        post.save(update_fields=["content"])
+    # Strip the idempotency prefix from the content stored in DB
+    # so it's invisible to users, but still findable on retry via startswith
+    # NOTE: we do NOT strip it from DB — the prefix stays as the idempotency marker.
+    # It is stripped only in the API response so the caller sees clean content.
 
-    logger.info("AI answer posted to thread %s by %s", thread_id, author.username)
+    logger.info(
+        "AI answer posted: thread=%s author=%s persona_key=%s",
+        thread_id, author.username, data.get("persona_key", "none"),
+    )
 
     return JsonResponse({
         "id":        post.id,
         "thread_id": thread.id,
         "author":    author.username,
+        "content":   content,        # return clean content (without idem prefix)
         "created":   True,
     }, status=201)
 
