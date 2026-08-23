@@ -613,3 +613,91 @@ def tasks_get(request, task_id):
         "task_id": task_id,
         "status":  "complete",
     })
+
+
+# ---------------------------------------------------------------------------
+# GET /api/ai/forum/recent-posts/
+# Replaces ai_api/views.py recent_posts — same contract, same auth
+# ---------------------------------------------------------------------------
+
+@_auth_required
+def forum_recent_posts(request):
+    """
+    GET /api/ai/forum/recent-posts/
+    Query params: hours (default 1, max 24)
+    Returns posts created within the last N hours.
+    """
+    try:
+        hours = max(1, min(int(request.GET.get("hours", 1)), 24))
+    except ValueError:
+        hours = 1
+
+    cutoff = timezone.now() - timezone.timedelta(hours=hours)
+    posts = (
+        Post.objects.filter(created_at__gte=cutoff)
+        .select_related("thread", "author")
+        .order_by("-created_at")
+    )
+    results = [
+        {
+            "id":         p.id,
+            "thread_id":  p.thread_id,
+            "content":    p.content if not p.content.startswith("[idem:") else p.content[p.content.index("]\n") + 2:],
+            "author":     p.author.username,
+            "created_at": p.created_at.isoformat(),
+        }
+        for p in posts
+    ]
+    return JsonResponse({"results": results, "count": len(results), "hours": hours})
+
+
+# ---------------------------------------------------------------------------
+# GET /api/ai/forum/active/
+# Replaces ai_api/views.py active_threads — same contract, same auth
+# ---------------------------------------------------------------------------
+
+@_auth_required
+def forum_active(request):
+    """
+    GET /api/ai/forum/active/
+    Query params: min_posts (2), max_posts (29), limit (20)
+    Returns active threads with post count in range.
+    """
+    try:
+        min_posts = max(1, int(request.GET.get("min_posts", 2)))
+        max_posts = max(min_posts, min(int(request.GET.get("max_posts", 29)), 1000))
+        limit     = max(1, min(int(request.GET.get("limit", 20)), 100))
+    except ValueError:
+        min_posts, max_posts, limit = 2, 29, 20
+
+    threads = (
+        Thread.objects.select_related("category", "author")
+        .prefetch_related("posts__author")
+        .order_by("-created_at")
+    )
+    results = []
+    for thread in threads:
+        posts = list(thread.posts.all())
+        pc = len(posts)
+        if pc < min_posts or pc > max_posts:
+            continue
+        latest = posts[-1] if posts else None
+        results.append({
+            "id":         thread.id,
+            "thread_id":  thread.id,
+            "title":      thread.title,
+            "slug":       thread.slug,
+            "category":   thread.category.name if thread.category else "",
+            "author":     thread.author.username,
+            "created_at": thread.created_at.isoformat(),
+            "post_count": pc,
+            "latest_post": {
+                "id":         latest.id,
+                "content":    latest.content[:200],
+                "author":     latest.author.username,
+                "created_at": latest.created_at.isoformat(),
+            } if latest else None,
+        })
+        if len(results) >= limit:
+            break
+    return JsonResponse({"results": results, "count": len(results)})

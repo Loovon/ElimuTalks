@@ -14,8 +14,7 @@ urlpatterns = [
     path("ai/", include("elimu_ai.urls")),
 
     # /api/ai/ — consumed by the DigitalOcean Elimu AI worker
-    # /api/ai/ — consumed by the DigitalOcean Elimu AI worker
-    path("api/ai/", include("ai_api.urls")),
+    path("api/ai/", include("api.urls")),
 ]
 
 from django.contrib.sitemaps.views import sitemap
