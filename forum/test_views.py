@@ -1,4 +1,5 @@
 from django.test import TestCase, Client
+from django.test import override_settings
 from django.contrib.auth.models import User
 from .models import Category, Thread, Post
 
@@ -32,6 +33,30 @@ class ForumViewTests(TestCase):
         response = self.client.get(f'/forum/{self.category.slug}/')
         self.assertEqual(response.status_code, 200)
         self.assertTemplateUsed(response, 'forum/category.html')
+
+    @override_settings(SECURE_SSL_REDIRECT=False)
+    def test_category_orders_threads_by_latest_post(self):
+        newer_thread = Thread.objects.create(
+            title='Newer Thread',
+            slug='newer-thread',
+            category=self.category,
+            author=self.user,
+        )
+        Post.objects.create(
+            thread=newer_thread,
+            author=self.user,
+            content='Newer opening post',
+        )
+        Post.objects.create(
+            thread=self.thread,
+            author=self.user,
+            content='Latest reply on older thread',
+        )
+
+        response = self.client.get(f'/forum/{self.category.slug}/?activity-test=1')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(list(response.context['threads']), [self.thread, newer_thread])
 
     def test_thread_detail_status_200(self):
         response = self.client.get(f'/thread/{self.thread.slug}/')

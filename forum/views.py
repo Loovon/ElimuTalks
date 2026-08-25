@@ -1,7 +1,7 @@
 from django.shortcuts import render, get_object_or_404, redirect
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.cache import cache_page
-from django.db.models import Prefetch
+from django.db.models import Max, Prefetch
 from django.utils.text import slugify
 from .models import Category, Thread, Post
 from .forms import ThreadForm, PostForm
@@ -30,10 +30,14 @@ def forum_home(request):
     })
 
 
-@cache_page(60 * 5)
 def category_detail(request, slug):
     category = get_object_or_404(Category, slug=slug)
-    threads = Thread.objects.filter(category=category).select_related('author').order_by('-created_at')
+    threads = (
+        Thread.objects.filter(category=category)
+        .select_related('author')
+        .annotate(last_activity=Max('posts__created_at'))
+        .order_by('-last_activity', '-created_at')
+    )
     return render(request, 'forum/category.html', {
         'category': category,
         'threads': threads
