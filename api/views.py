@@ -84,7 +84,6 @@ def _get_or_create_ai_user(username: str) -> User:
     """
     Get or create a Django user for a given username.
     Used for the fallback/legacy path only.
-    Named personas (ai_username) must already exist — see _resolve_ai_persona_user.
     """
     if username in _AI_USER_CACHE:
         return _AI_USER_CACHE[username]
@@ -123,12 +122,10 @@ def _resolve_ai_persona_user(data: dict) -> tuple:
         (user, error_response_or_None)
         If error_response is not None, return it immediately to the caller.
 
-    Rules:
-    - If ai_username is supplied, the user MUST already exist in the DB.
-      We do NOT auto-create named personas — they must be seeded.
-      If it doesn't exist, return a 422 error so the worker can diagnose.
-    - If only the legacy 'author' field is supplied, use get-or-create
-      (backward compat with old worker versions).
+        Rules:
+        - If ai_username is supplied, get-or-create the stable persona user.
+        - If only the legacy 'author' field is supplied, use get-or-create
+            (backward compat with old worker versions).
     - If nothing is supplied, use the elimu_ai_worker fallback.
     """
     persona_key  = str(data.get("persona_key",    "") or "").strip()
@@ -139,29 +136,27 @@ def _resolve_ai_persona_user(data: dict) -> tuple:
 
     # ── Case 1: named persona (preferred path) ────────────────────────────
     if ai_username:
-        user = User.objects.filter(username=ai_username).first()
-        if user is None:
-            logger.warning(
-                "AI persona user not found: persona_key=%s ai_username=%s display=%s role=%s",
+        user, created = User.objects.get_or_create(
+            username=ai_username,
+            defaults={
+                "email": f"{ai_username}@elimutalks.ai",
+                "is_active": True,
+            },
+        )
+
+        if created:
+            user.set_unusable_password()
+            user.save(update_fields=["password"])
+            logger.info(
+                "AI persona user created: persona_key=%s ai_username=%s display=%s role=%s",
                 persona_key or "none", ai_username, ai_display or "none", ai_role or "none",
             )
-            error = JsonResponse(
-                {
-                    "error":        "AI persona user does not exist",
-                    "persona_key":  persona_key,
-                    "ai_username":  ai_username,
-                    "hint":         (
-                        "Seed this user in ElimuTalks before the worker can post as this persona."
-                    ),
-                },
-                status=422,
+        else:
+            logger.info(
+                "AI persona resolved: persona_key=%s ai_username=%s resolved_user=%s",
+                persona_key or "none", ai_username, user.username,
             )
-            return None, error
 
-        logger.info(
-            "AI persona resolved: persona_key=%s ai_username=%s resolved_user=%s display=%s",
-            persona_key or "none", ai_username, user.username, ai_display or "none",
-        )
         return user, None
 
     # ── Case 2: legacy 'author' field (get-or-create for compat) ─────────

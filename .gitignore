@@ -17,3 +17,4 @@ dist/
 build/
 .DS_Store
 node_modules/
+elimu_talks_data.json
