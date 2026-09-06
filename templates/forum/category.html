@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% load elimu_tags %}
 {% block title %}{{ category.name }} — ElimuTalks{% endblock %}
 {% block meta_description %}Join conversations in the {{ category.name }} category. Connect with learners and teachers.{% endblock %}
 
@@ -34,7 +35,7 @@
               <div class="author-avatar" style="width:20px;height:20px;font-size:0.6rem;">{{ t.author|display_name|slice:":1"|upper }}</div>
               {{ t.author|display_name }}
               <span class="sep">·</span>
-              {{ t.created_at|date:"M d, Y" }}
+              Recent post: {{ t.last_activity|default:t.created_at|date:"M d, Y" }}
             </div>
           </div>
           <a class="btn btn--outline btn--sm" href="{% url 'thread' t.slug %}">View →</a>

@@ -120,7 +120,7 @@ def link_elimu(value):
     return mark_safe(text)
 
 
-@register.filter
+@register.filter(name='display_name')
 def display_name(value):
     if value is None:
         return 'Unknown'

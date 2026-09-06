@@ -129,7 +129,7 @@
         </div>
         {{ thread.author|display_name }}
         <span class="sep">·</span>
-        {{ thread.created_at|date:"M d, Y" }}
+        Recent post: {{ thread.last_activity|default:thread.created_at|date:"M d, Y" }}
       </div>
     </article>
     {% endfor %}
