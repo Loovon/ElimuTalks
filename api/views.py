@@ -27,6 +27,101 @@ from forum.models import Category, Post, Thread
 logger = logging.getLogger(__name__)
 User = get_user_model()
 
+AI_FAILURE_PATTERNS = (
+    "elimu ai could not generate a response",
+    "could not generate a response",
+    "failed to generate response",
+    "generation failed",
+    "failed to generate",
+    "could not generate",
+    "please try again in a moment",
+    "internal server error",
+    "500 internal server error",
+    "traceback",
+    "api error",
+    "provider error",
+    "request failed",
+    "exception occurred",
+    "error while generating",
+    "unable to generate",
+    "not able to generate",
+    "i couldn't generate",
+)
+
+
+def _looks_like_failed_ai_generation(text: str | None) -> bool:
+    """Reject known AI-generation failure artifacts before publication."""
+    if text is None:
+        return True
+
+    cleaned = " ".join(str(text).strip().split())
+    if not cleaned:
+        return True
+
+    lowered = cleaned.lower()
+    if lowered in {"none", "null", "undefined"}:
+        return True
+
+    if any(marker in lowered for marker in AI_FAILURE_PATTERNS):
+        return True
+
+    if "error" in lowered and ("generate" in lowered or "response" in lowered or "try again" in lowered or "could not" in lowered):
+        return True
+
+    if "traceback" in lowered or "internal server error" in lowered:
+        return True
+
+    return False
+
+
+def _validate_ai_publication_payload(kind: str, data: dict, *, title: str = "", body: str = "") -> tuple[bool, str | None]:
+    """Reject non-content failure responses from AI before they reach the forum."""
+    content = (body or title or "").strip()
+    if not content:
+        return False, "empty generation"
+
+    if _looks_like_failed_ai_generation(content):
+        logger.warning(
+            "Rejecting invalid AI publication: kind=%s persona_key=%s ai_username=%s reason=failed_generation",
+            kind,
+            str(data.get("persona_key") or "none"),
+            str(data.get("ai_username") or "none"),
+        )
+        return False, "failed_generation"
+
+    if title and _looks_like_failed_ai_generation(title):
+        logger.warning(
+            "Rejecting invalid AI publication: kind=%s persona_key=%s ai_username=%s reason=invalid_title",
+            kind,
+            str(data.get("persona_key") or "none"),
+            str(data.get("ai_username") or "none"),
+        )
+        return False, "invalid_title"
+
+    return True, None
+
+
+def _assign_human_display_name(user: User, display_name: str | None) -> None:
+    """Persist the human-readable display name for AI persona authors."""
+    if not display_name or not display_name.strip():
+        return
+
+    display_name = display_name.strip()
+    current_name = user.get_full_name().strip()
+    if current_name == display_name:
+        return
+
+    parts = [p for p in display_name.split() if p]
+    if len(parts) >= 2:
+        user.first_name = parts[0]
+        user.last_name = " ".join(parts[1:])
+    else:
+        user.first_name = display_name
+        user.last_name = ""
+
+    user.save(update_fields=["first_name", "last_name"])
+
+
 # ---------------------------------------------------------------------------
 # Authentication
 # ---------------------------------------------------------------------------
@@ -156,6 +251,9 @@ def _resolve_ai_persona_user(data: dict) -> tuple:
                 "AI persona resolved: persona_key=%s ai_username=%s resolved_user=%s",
                 persona_key or "none", ai_username, user.username,
             )
+
+        if ai_display:
+            _assign_human_display_name(user, ai_display)
 
         return user, None
 
@@ -332,6 +430,10 @@ def forum_discussions(request):
     if not title or not body:
         return JsonResponse({"error": "title and body are required"}, status=400)
 
+    valid, reason = _validate_ai_publication_payload("discussion", data, title=title, body=body)
+    if not valid:
+        return JsonResponse({"error": "Generated content failed validation", "reason": reason}, status=422)
+
     # ── Resolve persona → Django User ─────────────────────────────────────
     author, err = _resolve_ai_persona_user(data)
     if err:
@@ -442,6 +544,10 @@ def forum_answers(request):
 
     if not thread_id or not content:
         return JsonResponse({"error": "thread_id and content are required"}, status=400)
+
+    valid, reason = _validate_ai_publication_payload("answer", data, title="", body=content)
+    if not valid:
+        return JsonResponse({"error": "Generated content failed validation", "reason": reason}, status=422)
 
     # ── Resolve persona → Django User ─────────────────────────────────────
     author, err = _resolve_ai_persona_user(data)

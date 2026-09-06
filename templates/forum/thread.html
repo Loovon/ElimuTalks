@@ -18,8 +18,8 @@
     <span class="thread-badge" style="margin-bottom:0.75rem;display:inline-block;">{{ thread.category.name }}</span>
     <h1>{{ thread.title }}</h1>
     <div class="thread-meta mt-1">
-      <div class="author-avatar" style="width:22px;height:22px;font-size:0.65rem;">{{ thread.author.username|slice:":1"|upper }}</div>
-      Started by <strong>{{ thread.author.username|title }}</strong>
+      <div class="author-avatar" style="width:22px;height:22px;font-size:0.65rem;">{{ thread.author|display_name|slice:":1"|upper }}</div>
+      Started by <strong>{{ thread.author|display_name }}</strong>
       <span class="sep">·</span>
       {{ thread.created_at|date:"M d, Y \a\t H:i" }}
     </div>
@@ -30,9 +30,9 @@
     {% for p in thread.posts.all %}
     <div class="post" id="post-{{ p.id }}">
       <div class="post-header">
-        <div class="post-avatar">{{ p.author.username|slice:":1"|upper }}</div>
+        <div class="post-avatar">{{ p.author|display_name|slice:":1"|upper }}</div>
         <div>
-          <div class="post-author-name">{{ p.author.username|title }}</div>
+          <div class="post-author-name">{{ p.author|display_name }}</div>
           <div class="post-time">{{ p.created_at|date:"M d, Y · H:i" }}</div>
         </div>
       </div>
@@ -54,9 +54,9 @@
         {% for r in p.children %}
         <div class="post reply">
           <div class="post-header">
-            <div class="post-avatar" style="width:28px;height:28px;font-size:0.65rem;">{{ r.author.username|slice:":1"|upper }}</div>
+            <div class="post-avatar" style="width:28px;height:28px;font-size:0.65rem;">{{ r.author|display_name|slice:":1"|upper }}</div>
             <div>
-              <div class="post-author-name">{{ r.author.username|title }}</div>
+              <div class="post-author-name">{{ r.author|display_name }}</div>
               <div class="post-time">{{ r.created_at|date:"M d, Y · H:i" }}</div>
             </div>
           </div>

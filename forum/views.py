@@ -22,7 +22,11 @@ def _build_unique_slug(title):
 def forum_home(request):
     categories = Category.objects.order_by('name')
     featured_articles = Article.objects.select_related('author').order_by('-created_at')[:3]
-    recent_threads = Thread.objects.select_related('author', 'category').order_by('-created_at')[:4]
+    recent_threads = (
+        Thread.objects.select_related('author', 'category')
+        .annotate(last_activity=Max('posts__created_at'))
+        .order_by('-last_activity', '-created_at')[:4]
+    )
     return render(request, 'forum/home.html', {
         'categories': categories,
         'featured_articles': featured_articles,

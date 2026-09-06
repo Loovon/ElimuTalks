@@ -96,6 +96,33 @@ class AIPersonaAuthorTests(TestCase):
         self.assertEqual(response.status_code, 201)
         self.assertEqual(thread.posts.order_by("-id").first().author.username, "answer_persona")
 
+    def test_invalid_ai_failure_text_is_rejected_before_forum_creation(self):
+        response = self.post_json(
+            "/api/ai/forum/discussions/",
+            {
+                "title": "Should not create",
+                "body": "Elimu AI could not generate a response right now. Please try again in a moment.",
+                "category": "kcse",
+                "persona_key": "student_03",
+                "ai_username": "error_persona",
+                "ai_display_name": "Grace Wanjiku",
+                "ai_role": "Student",
+            },
+        )
+
+        self.assertEqual(response.status_code, 422)
+        self.assertFalse(Thread.objects.filter(title="Should not create").exists())
+        self.assertFalse(Post.objects.filter(content__icontains="could not generate a response").exists())
+
+    def test_ai_display_name_is_saved_for_public_ui(self):
+        self.post_json(
+            "/api/ai/forum/discussions/",
+            self.discussion_payload("named_display_persona"),
+        )
+
+        user = User.objects.get(username="named_display_persona")
+        self.assertEqual(user.get_full_name(), "Kevin Kamau")
+
     def test_unauthenticated_persona_creation_is_rejected(self):
         response = self.client.post(
             "/api/ai/forum/discussions/",

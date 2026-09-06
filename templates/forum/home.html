@@ -125,9 +125,9 @@
       <h3><a href="{% url 'thread' thread.slug %}">{{ thread.title }}</a></h3>
       <div class="thread-meta">
         <div class="author-avatar" style="width:20px;height:20px;font-size:0.6rem;">
-          {{ thread.author.username|slice:":1"|upper }}
+          {{ thread.author|display_name|slice:":1"|upper }}
         </div>
-        {{ thread.author.username|title }}
+        {{ thread.author|display_name }}
         <span class="sep">·</span>
         {{ thread.created_at|date:"M d, Y" }}
       </div>

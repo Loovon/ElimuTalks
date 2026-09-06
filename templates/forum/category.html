@@ -31,8 +31,8 @@
           <div style="flex:1;min-width:0;">
             <h2 style="margin-bottom:0.35rem;"><a href="{% url 'thread' t.slug %}">{{ t.title }}</a></h2>
             <div class="thread-meta">
-              <div class="author-avatar" style="width:20px;height:20px;font-size:0.6rem;">{{ t.author.username|slice:":1"|upper }}</div>
-              {{ t.author.username|title }}
+              <div class="author-avatar" style="width:20px;height:20px;font-size:0.6rem;">{{ t.author|display_name|slice:":1"|upper }}</div>
+              {{ t.author|display_name }}
               <span class="sep">·</span>
               {{ t.created_at|date:"M d, Y" }}
             </div>

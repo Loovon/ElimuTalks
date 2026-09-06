@@ -120,6 +120,26 @@ def link_elimu(value):
     return mark_safe(text)
 
 
+@register.filter
+def display_name(value):
+    if value is None:
+        return 'Unknown'
+
+    if hasattr(value, 'get_full_name'):
+        full_name = value.get_full_name().strip()
+        if full_name:
+            return full_name
+
+    username = getattr(value, 'username', str(value))
+    if not username:
+        return 'Unknown'
+
+    if username == 'elimu_ai_worker':
+        return 'Elimu AI Worker'
+
+    return username.replace('_', ' ').replace('-', ' ').title()
+
+
 # ── Category meta helpers ─────────────────────────────────────────────────────
 CATEGORY_META = {
     'kcse':           {'icon': '📘', 'desc': 'Past papers, notes and subject mastery for national exams.'},
