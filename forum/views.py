@@ -73,7 +73,7 @@ def thread_create(request, slug):
 def thread_detail(request, slug):
     thread = get_object_or_404(
         Thread.objects.select_related('author', 'category').prefetch_related(
-            Prefetch('posts', queryset=Post.objects.select_related('author').prefetch_related('replies__author'))
+            Prefetch('posts', queryset=Post.objects.select_related('author').prefetch_related('replies__author').order_by('-created_at'))
         ),
         slug=slug,
     )
